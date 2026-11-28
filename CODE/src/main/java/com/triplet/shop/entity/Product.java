@@ -37,6 +37,9 @@ public class Product {
     @Column(nullable = false)
     private int stock;
 
+    @Column(length = 50)
+    private String sizes = "S,M,L,XL";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ProductStatus status = ProductStatus.ACTIVE;

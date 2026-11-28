@@ -14,9 +14,14 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .requestMatchers(
+                    "/", "/products/**", "/cart/**", "/api/cart/**",
+                    "/checkout/**", "/register", "/login",
+                    "/css/**", "/js/**", "/images/**", "/uploads/**"
+                ).permitAll()
                 .requestMatchers("/account/**", "/orders/**").authenticated()
-                .anyRequest().permitAll())          // guests can browse + checkout
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .anyRequest().permitAll())
             .formLogin(form -> form
                 .loginPage("/login")
                 .defaultSuccessUrl("/", false)

@@ -3,6 +3,7 @@ package com.triplet.shop.controller.shop;
 import com.triplet.shop.dto.ProductCardDto;
 import com.triplet.shop.entity.ProductStatus;
 import com.triplet.shop.repository.ProductRepository;
+import com.triplet.shop.service.CategoryService;
 import com.triplet.shop.service.PricingService;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -16,10 +17,12 @@ import java.util.List;
 public class HomeController {
 
     private final ProductRepository products;
+    private final CategoryService categoryService;
     private final PricingService pricing;
 
-    public HomeController(ProductRepository products, PricingService pricing) {
+    public HomeController(ProductRepository products, CategoryService categoryService, PricingService pricing) {
         this.products = products;
+        this.categoryService = categoryService;
         this.pricing = pricing;
     }
 
@@ -34,6 +37,7 @@ public class HomeController {
                 .toList();
 
         model.addAttribute("products", cards);
+        model.addAttribute("categories", categoryService.findAll());
         return "shop/home";
     }
 

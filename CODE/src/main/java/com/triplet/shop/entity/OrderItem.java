@@ -23,6 +23,7 @@ public class OrderItem {
     private Product product;
 
     @Column(nullable = false) private String productName;
+    @Column(name = "selected_size", length = 10) private String selectedSize = "M";
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal unitPrice;
     @Column(nullable = false) private int quantity;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal lineTotal;
