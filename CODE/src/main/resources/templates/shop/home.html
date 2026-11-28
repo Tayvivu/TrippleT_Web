@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <h1>TripleT – Thời trang cho sinh viên</h1>
+    <div class="grid">
+        <article class="card" th:each="p : ${products}">
+            <h3 th:text="${p.name}">Name</h3>
+            <p th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</p>
+        </article>
+    </div>
+    <p th:if="${#lists.isEmpty(products)}">Chưa có sản phẩm.</p>
+</main>
+</body>
+</html>
