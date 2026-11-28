@@ -72,6 +72,10 @@ public class CartService implements Serializable {
     }
 
     public static String normalizeSize(String size) {
-        return (size == null || size.isBlank()) ? "M" : size.trim().toUpperCase();
+        if (size == null || size.isBlank()) {
+            return "M";
+        }
+        String clean = size.trim().toUpperCase();
+        return clean.length() > 10 ? clean.substring(0, 10) : clean;
     }
 }

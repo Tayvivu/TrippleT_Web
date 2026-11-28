@@ -55,7 +55,7 @@ public class OrderService {
         List<CartItemView> result = new ArrayList<>();
         for (Map.Entry<CartService.CartKey, Integer> entry : entries.entrySet()) {
             Product p = byId.get(entry.getKey().productId());
-            if (p == null) continue;
+            if (p == null || p.getStatus() != ProductStatus.ACTIVE) continue;
             int qty = entry.getValue();
             BigDecimal unit = pricingService.unitPrice(p, isMember);
             BigDecimal line = pricingService.lineTotal(p, qty, isMember);

@@ -45,6 +45,10 @@ public class CheckoutController {
         User user = currentUser(auth);
         boolean member = user != null;
         List<CartItemView> items = orderService.buildCartView(cartService, member);
+        if (items.isEmpty()) {
+            ra.addFlashAttribute("error", "Không có sản phẩm khả dụng trong giỏ hàng.");
+            return "redirect:/cart";
+        }
         BigDecimal subtotal = items.stream().map(CartItemView::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal deliveryFee = orderService.getDeliveryFee();
 

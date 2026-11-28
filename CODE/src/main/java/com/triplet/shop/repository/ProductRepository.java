@@ -23,6 +23,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findBySlug(String slug);
 
     @EntityGraph(attributePaths = "category")
+    Optional<Product> findWithCategoryById(Long id);
+
+    @EntityGraph(attributePaths = "category")
     @Query("select p from Product p order by p.id desc")
     List<Product> findAllWithCategory();
 

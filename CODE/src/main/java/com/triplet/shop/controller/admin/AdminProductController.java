@@ -42,7 +42,7 @@ public class AdminProductController {
 
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
-        Product product = productService.findById(id)
+        Product product = productService.findWithCategoryById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm."));
         model.addAttribute("product", product);
         model.addAttribute("categories", categoryService.findAll());

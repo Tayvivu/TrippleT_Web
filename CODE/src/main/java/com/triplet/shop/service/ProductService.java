@@ -18,11 +18,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class ProductService {
+
+    private static final Set<String> ALLOWED_IMAGE_EXTS = Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -59,6 +63,10 @@ public class ProductService {
         return productRepository.findById(id);
     }
 
+    public Optional<Product> findWithCategoryById(Long id) {
+        return productRepository.findWithCategoryById(id);
+    }
+
     @Transactional
     public Product save(Product form, Long categoryId, MultipartFile imageFile) throws IOException {
         Product target = (form.getId() != null)
@@ -87,6 +95,11 @@ public class ProductService {
             target.setCategory(cat);
         } else {
             target.setCategory(null);
+        }
+
+        if (form.getGuestPrice() == null || form.getGuestPrice().compareTo(BigDecimal.ZERO) < 0
+                || form.getMemberPrice() == null || form.getMemberPrice().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Giá bán và giá thành viên phải lớn hơn hoặc bằng 0.");
         }
 
         target.setDescription(form.getDescription());
@@ -146,7 +159,12 @@ public class ProductService {
         String original = file.getOriginalFilename();
         String ext = "";
         if (original != null && original.contains(".")) {
-            ext = original.substring(original.lastIndexOf('.')).replaceAll("[^a-zA-Z0-9.]", "");
+            ext = original.substring(original.lastIndexOf('.'))
+                    .replaceAll("[^a-zA-Z0-9.]", "")
+                    .toLowerCase(Locale.ROOT);
+        }
+        if (!ALLOWED_IMAGE_EXTS.contains(ext)) {
+            throw new IllegalArgumentException("Chỉ chấp nhận ảnh định dạng .jpg, .jpeg, .png, .webp hoặc .gif.");
         }
         String filename = UUID.randomUUID() + ext;
         Path dest = root.resolve(filename).normalize();
