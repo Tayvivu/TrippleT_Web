@@ -1,0 +1,15 @@
+# Dev: only PostgreSQL. App runs from IntelliJ / mvn spring-boot:run.
+# Full app+db compose (with Dockerfile) comes later around CP2-CP3.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: triplet
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
