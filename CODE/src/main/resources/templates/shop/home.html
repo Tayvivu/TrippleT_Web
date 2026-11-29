@@ -1,17 +1,37 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container">
-    <h1>TripleT – Thời trang cho sinh viên</h1>
-    <div class="grid">
-        <article class="card" th:each="p : ${products}">
-            <h3 th:text="${p.name}">Name</h3>
-            <p th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</p>
-        </article>
-    </div>
-    <p th:if="${#lists.isEmpty(products)}">Chưa có sản phẩm.</p>
+    <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">TripleT – fashion for students</h1>
+        <p>Tees, pants and accessories for everyday wear, priced for a student budget. Members always pay less than guests.</p>
+        <div class="hero__actions">
+            <a class="btn" th:href="@{/products}">Shop all products</a>
+            <a class="btn btn--ghost" sec:authorize="isAnonymous()" th:href="@{/login}">Log in for member prices</a>
+        </div>
+    </section>
+
+    <section aria-labelledby="featured-title">
+        <div class="section-head">
+            <h2 id="featured-title">New arrivals</h2>
+            <a th:href="@{/products}">View all</a>
+        </div>
+
+        <ul class="product-grid" th:unless="${#lists.isEmpty(products)}">
+            <li th:each="p, st : ${products}" th:if="${st.index < 8}">
+                <article th:replace="~{fragments/layout :: productCard(${p})}"></article>
+            </li>
+        </ul>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(products)}">
+            <h2>No products yet</h2>
+            <p>New items are on the way. Check back soon.</p>
+        </div>
+    </section>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>
