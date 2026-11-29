@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Checkout')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div class="page-head"><h1>Checkout</h1></div>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(cart.items)}">
+        <h2>Your cart is empty</h2>
+        <p>Add items to your cart before checking out.</p>
+        <a class="btn" th:href="@{/products}">Browse products</a>
+    </div>
+
+    <div class="checkout-layout" th:unless="${#lists.isEmpty(cart.items)}">
+        <form th:action="@{/checkout}" th:object="${checkoutForm}" method="post" novalidate
+              data-submit-once data-loading-text="Placing order..." aria-label="Delivery information">
+
+            <p class="notice notice--error" role="alert" th:if="${checkoutError != null}" th:text="${checkoutError}">Error</p>
+            <div class="notice notice--error" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="e : ${#fields.globalErrors()}" th:text="${e}" style="margin:0">Error</p>
+            </div>
+            <p class="notice" sec:authorize="isAnonymous()">
+                You are checking out as a guest. <a th:href="@{/login}">Log in</a> to get member prices.
+            </p>
+
+            <section class="panel" aria-labelledby="ship-title">
+                <h2 id="ship-title">Delivery details</h2>
+
+                <div class="field">
+                    <label for="customerName">Full name</label>
+                    <input type="text" id="customerName" th:field="*{customerName}" autocomplete="name" required
+                           th:aria-invalid="${#fields.hasErrors('customerName')}">
+                    <p class="error" th:if="${#fields.hasErrors('customerName')}" th:errors="*{customerName}">Error</p>
+                </div>
+
+                <div class="field-grid">
+                    <div class="field">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" th:field="*{email}" autocomplete="email" required
+                               th:aria-invalid="${#fields.hasErrors('email')}">
+                        <p class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Error</p>
+                    </div>
+                    <div class="field">
+                        <label for="phone">Phone number</label>
+                        <input type="tel" id="phone" th:field="*{phone}" autocomplete="tel" inputmode="tel" required
+                               pattern="(0|\+84)[0-9]{9}" title="Example: 0901234567"
+                               th:aria-invalid="${#fields.hasErrors('phone')}">
+                        <p class="error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Error</p>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="address">Delivery address</label>
+                    <textarea id="address" th:field="*{address}" autocomplete="street-address" required
+                              placeholder="House number, street, ward, district, city"
+                              th:aria-invalid="${#fields.hasErrors('address')}"></textarea>
+                    <p class="error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}">Error</p>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="coupon-title">
+                <h2 id="coupon-title">Coupon code</h2>
+                <div class="field" style="margin-bottom:0">
+                    <label for="couponCode" class="visually-hidden">Coupon code</label>
+                    <input type="text" id="couponCode" th:field="*{couponCode}" autocomplete="off"
+                           placeholder="Enter code (optional)" style="text-transform:uppercase"
+                           th:aria-invalid="${#fields.hasErrors('couponCode')}">
+                    <p class="error" th:if="${#fields.hasErrors('couponCode')}" th:errors="*{couponCode}">Error</p>
+                    <p class="hint">The code is checked when you place the order.</p>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="pay-title">
+                <h2 id="pay-title">Payment</h2>
+                <p style="margin:0">Simulated payment. Your order is recorded immediately and no real money is charged.</p>
+            </section>
+
+            <p style="margin-top:1rem">
+                <button type="submit" class="btn btn--block">Place order</button>
+            </p>
+        </form>
+
+        <aside class="panel panel--summary" aria-labelledby="order-title">
+            <h2 id="order-title">Your order</h2>
+            <ul class="mini-list">
+                <li class="mini-item" th:each="i : ${cart.items}">
+                    <span class="mini-item__img">
+                        <img th:replace="~{fragments/layout :: productImage(${i.imagePath}, ${i.name})}">
+                    </span>
+                    <div>
+                        <p class="mini-item__name" th:text="${i.name}">Name</p>
+                        <p class="mini-item__meta">Size <span th:text="${i.size}">M</span> × <span th:text="${i.quantity}">1</span></p>
+                    </div>
+                    <strong th:text="${#numbers.formatDecimal(i.lineTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+                </li>
+            </ul>
+            <div class="summary" style="position:static;padding:0;border:0">
+                <dl>
+                    <div class="row">
+                        <dt>Subtotal</dt>
+                        <dd th:text="${#numbers.formatDecimal(cart.subtotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                    </div>
+                    <div class="row row--discount" th:if="${cart.discount != null and cart.discount.signum() > 0}">
+                        <dt>Discount</dt>
+                        <dd th:text="'−' + ${#numbers.formatDecimal(cart.discount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                    </div>
+                    <div class="row">
+                        <dt>Delivery fee</dt>
+                        <dd th:text="${#numbers.formatDecimal(cart.deliveryFee, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                    </div>
+                    <div class="row row--total">
+                        <dt>Total</dt>
+                        <dd th:text="${#numbers.formatDecimal(cart.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                    </div>
+                </dl>
+            </div>
+            <a th:href="@{/cart}">Edit cart</a>
+        </aside>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
