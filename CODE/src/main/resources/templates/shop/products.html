@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Products')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div class="page-head">
+        <h1>Products</h1>
+        <p class="muted" aria-live="polite">
+            <span th:text="${#lists.size(products)}">0</span> products
+            <span th:if="${param.q != null and !#strings.isEmpty(param.q[0])}">
+                for “<span th:text="${param.q[0]}">keyword</span>”
+            </span>
+        </p>
+    </div>
+
+    <form class="filters" th:action="@{/products}" method="get" aria-label="Filter products">
+        <input type="hidden" name="q"
+               th:if="${param.q != null and !#strings.isEmpty(param.q[0])}" th:value="${param.q[0]}">
+
+        <fieldset class="filters__cats" style="border:0;margin:0;padding:0">
+            <legend class="visually-hidden">Category</legend>
+            <span>
+                <input class="chip-input visually-hidden" type="radio" name="category" id="cat-all" value=""
+                       data-autosubmit
+                       th:checked="${param.category == null or #strings.isEmpty(param.category[0])}">
+                <label class="chip" for="cat-all">All</label>
+            </span>
+            <span th:each="c : ${categories}">
+                <input class="chip-input visually-hidden" type="radio" name="category"
+                       th:id="${'cat-' + c.slug}" th:value="${c.slug}" data-autosubmit
+                       th:checked="${param.category != null and param.category[0] == c.slug}">
+                <label class="chip" th:for="${'cat-' + c.slug}" th:text="${c.name}">Category</label>
+            </span>
+        </fieldset>
+
+        <div class="filters__row">
+            <div class="field">
+                <label for="minPrice">Min price (đ)</label>
+                <input type="number" id="minPrice" name="minPrice" min="0" step="1000" inputmode="numeric"
+                       placeholder="0" th:value="${param.minPrice != null ? param.minPrice[0] : ''}">
+            </div>
+            <div class="field">
+                <label for="maxPrice">Max price (đ)</label>
+                <input type="number" id="maxPrice" name="maxPrice" min="0" step="1000" inputmode="numeric"
+                       placeholder="500000" th:value="${param.maxPrice != null ? param.maxPrice[0] : ''}">
+            </div>
+            <div class="field">
+                <label for="sort">Sort by</label>
+                <select id="sort" name="sort" data-autosubmit>
+                    <option value="newest" th:selected="${param.sort == null or param.sort[0] == 'newest'}">Newest</option>
+                    <option value="price_asc" th:selected="${param.sort != null and param.sort[0] == 'price_asc'}">Price: low to high</option>
+                    <option value="price_desc" th:selected="${param.sort != null and param.sort[0] == 'price_desc'}">Price: high to low</option>
+                    <option value="name" th:selected="${param.sort != null and param.sort[0] == 'name'}">Name A–Z</option>
+                </select>
+            </div>
+            <div class="filters__actions">
+                <button type="submit" class="btn">Apply</button>
+                <a class="btn btn--ghost" th:href="@{/products}">Clear</a>
+            </div>
+        </div>
+    </form>
+
+    <ul class="product-grid" th:unless="${#lists.isEmpty(products)}">
+        <li th:each="p : ${products}">
+            <article th:replace="~{fragments/layout :: productCard(${p})}"></article>
+        </li>
+    </ul>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(products)}">
+        <h2>No products found</h2>
+        <p>Try removing a filter or widening the price range.</p>
+        <a class="btn" th:href="@{/products}">View all products</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
