@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Thông báo flash: controller dùng addFlashAttribute("success"/"error") -->
+<div th:fragment="flash" th:remove="tag">
+    <div class="notice notice--ok" role="status" th:if="${success}" th:text="${success}">Thành công</div>
+    <div class="notice notice--error" role="alert" th:if="${error}" th:text="${error}">Có lỗi</div>
+</div>
+
+<!-- Nhãn trạng thái đơn hàng. Dùng: ~{fragments/ui :: statusBadge(${order.status})} -->
+<span th:fragment="statusBadge(s)" class="status"
+      th:classappend="'status--' + ${#strings.toLowerCase(s.name())}"
+      th:text="${s.name() == 'PENDING' ? 'Chờ xử lý'
+                : (s.name() == 'CONFIRMED' ? 'Đã xác nhận'
+                : (s.name() == 'SHIPPING' ? 'Đang giao'
+                : (s.name() == 'COMPLETED' ? 'Hoàn thành' : 'Đã hủy')))}">Chờ xử lý</span>
+
+<!-- Tab điều hướng trong khu vực tài khoản -->
+<nav th:fragment="accountTabs(active)" class="account-tabs" aria-label="Tài khoản">
+    <a th:href="@{/account/profile}" th:classappend="${active == 'profile'} ? 'is-active'"
+       th:attr="aria-current=${active == 'profile'} ? 'page' : null">Hồ sơ</a>
+    <a th:href="@{/account/orders}" th:classappend="${active == 'orders'} ? 'is-active'"
+       th:attr="aria-current=${active == 'orders'} ? 'page' : null">Đơn hàng của tôi</a>
+</nav>
+
+</body>
+</html>

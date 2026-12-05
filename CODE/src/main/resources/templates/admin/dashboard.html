@@ -1,11 +1,60 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Admin')}"></head>
-<body>
-<header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <h1>Admin Dashboard</h1>
-    <p>TODO: sản phẩm, đơn hàng, báo cáo doanh thu.</p>
-</main>
+<head th:replace="~{admin/layout :: head('Tổng quan')}"></head>
+<body class="admin">
+<div class="admin-shell" data-admin-shell>
+    <aside th:replace="~{admin/layout :: sidebar('dashboard')}"></aside>
+    <div th:replace="~{admin/layout :: overlay}"></div>
+    <div class="admin-main">
+        <header th:replace="~{admin/layout :: topbar}"></header>
+        <main class="admin-content">
+            <div class="admin-head">
+                <div>
+                    <h1>Tổng quan</h1>
+                    <p class="admin-head__sub">Số liệu nhanh về cửa hàng.</p>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/ui :: flash}"></div>
+
+            <section class="kpis" aria-label="Số liệu tổng quan">
+                <div class="kpi kpi--primary">
+                    <span class="kpi__label">Doanh thu</span>
+                    <span class="kpi__value" th:text="${#numbers.formatDecimal(totalSales, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                    <span class="kpi__hint">Tính các đơn chưa bị hủy</span>
+                </div>
+                <a class="kpi kpi--alert" th:href="@{/admin/orders}">
+                    <span class="kpi__label">Đơn chờ xử lý</span>
+                    <span class="kpi__value" th:text="${pendingOrders}">0</span>
+                    <span class="kpi__hint">Xem danh sách đơn</span>
+                </a>
+                <a class="kpi" th:href="@{/admin/orders}">
+                    <span class="kpi__label">Tổng đơn hàng</span>
+                    <span class="kpi__value" th:text="${totalOrders}">0</span>
+                </a>
+                <div class="kpi">
+                    <span class="kpi__label">Khách hàng</span>
+                    <span class="kpi__value" th:text="${totalCustomers}">0</span>
+                    <span class="kpi__hint">Tài khoản thành viên</span>
+                </div>
+                <a class="kpi" th:href="@{/admin/products}">
+                    <span class="kpi__label">Sản phẩm</span>
+                    <span class="kpi__value" th:text="${totalProducts}">0</span>
+                </a>
+                <a class="kpi" th:href="@{/admin/categories}">
+                    <span class="kpi__label">Danh mục</span>
+                    <span class="kpi__value" th:text="${totalCategories}">0</span>
+                </a>
+            </section>
+
+            <h2>Thao tác nhanh</h2>
+            <div class="quick-links">
+                <a class="btn" th:href="@{/admin/products/new}">Thêm sản phẩm</a>
+                <a class="btn btn--ghost" th:href="@{/admin/categories}">Quản lý danh mục</a>
+                <a class="btn btn--ghost" th:href="@{/admin/orders}">Xem đơn hàng</a>
+            </div>
+        </main>
+    </div>
+</div>
 </body>
 </html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Đơn hàng')}"></head>
+<body class="admin">
+<div class="admin-shell" data-admin-shell>
+    <aside th:replace="~{admin/layout :: sidebar('orders')}"></aside>
+    <div th:replace="~{admin/layout :: overlay}"></div>
+    <div class="admin-main">
+        <header th:replace="~{admin/layout :: topbar}"></header>
+        <main class="admin-content">
+            <div class="admin-head">
+                <div>
+                    <h1>Đơn hàng</h1>
+                    <p class="admin-head__sub"><span th:text="${#lists.size(orders)}">0</span> đơn, mới nhất ở trên cùng</p>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/ui :: flash}"></div>
+
+            <div class="toolbar" th:unless="${#lists.isEmpty(orders)}">
+                <label class="visually-hidden" for="order-filter">Lọc đơn hàng</label>
+                <input type="search" id="order-filter" placeholder="Lọc theo mã đơn, tên khách, email, trạng thái..."
+                       data-table-filter="#order-table" autocomplete="off">
+            </div>
+
+            <div class="table-panel">
+                <p class="table-empty" th:if="${#lists.isEmpty(orders)}">Chưa có đơn hàng nào.</p>
+                <div class="table-wrap" th:unless="${#lists.isEmpty(orders)}">
+                    <table class="data-table" id="order-table">
+                        <caption class="visually-hidden">Danh sách đơn hàng</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Mã đơn</th>
+                                <th scope="col">Ngày đặt</th>
+                                <th scope="col">Khách hàng</th>
+                                <th scope="col">Loại</th>
+                                <th scope="col" class="num">Tổng tiền</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col"><span class="visually-hidden">Xem</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="o : ${orders}">
+                                <td data-label="Mã đơn"><a class="order-ref" th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.reference}">TT-0001</a></td>
+                                <td data-label="Ngày đặt" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
+                                <td data-label="Khách hàng">
+                                    <span th:text="${o.customerName}">Nguyễn Văn A</span>
+                                    <span class="sub" th:text="${o.email}">a@example.com</span>
+                                </td>
+                                <td data-label="Loại" th:text="${o.user != null} ? 'Thành viên' : 'Khách vãng lai'">Khách vãng lai</td>
+                                <td data-label="Tổng tiền" class="num price" th:text="${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                                <td data-label="Trạng thái"><span th:replace="~{fragments/ui :: statusBadge(${o.status})}">Chờ xử lý</span></td>
+                                <td class="cell-actions"><div class="actions"><a class="btn btn--ghost btn--sm" th:href="@{/admin/orders/{id}(id=${o.id})}">Chi tiết</a></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

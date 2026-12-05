@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | Admin TripleT'">Admin TripleT</title>
+    <meta th:if="${_csrf}" name="_csrf" th:content="${_csrf.token}">
+    <meta th:if="${_csrf}" name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/shop.css}">
+    <link rel="stylesheet" th:href="@{/css/account.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script th:src="@{/js/admin.js}" defer></script>
+</head>
+<body>
+
+<!-- Sidebar. Dùng: ~{admin/layout :: sidebar('products')}  (dashboard | categories | products | orders) -->
+<aside th:fragment="sidebar(active)" class="admin-sidebar" id="admin-sidebar" aria-label="Menu quản trị">
+    <a th:href="@{/admin}" class="admin-brand">TripleT<small>Quản trị</small></a>
+    <nav class="admin-nav">
+        <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'is-active'"
+           th:attr="aria-current=${active == 'dashboard'} ? 'page' : null">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            Tổng quan</a>
+        <a th:href="@{/admin/orders}" th:classappend="${active == 'orders'} ? 'is-active'"
+           th:attr="aria-current=${active == 'orders'} ? 'page' : null">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            Đơn hàng</a>
+        <a th:href="@{/admin/products}" th:classappend="${active == 'products'} ? 'is-active'"
+           th:attr="aria-current=${active == 'products'} ? 'page' : null">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+            Sản phẩm</a>
+        <a th:href="@{/admin/categories}" th:classappend="${active == 'categories'} ? 'is-active'"
+           th:attr="aria-current=${active == 'categories'} ? 'page' : null">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            Danh mục</a>
+    </nav>
+    <div class="admin-nav admin-nav__foot">
+        <a th:href="@{/}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+            Xem cửa hàng</a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                Đăng xuất</button>
+        </form>
+    </div>
+</aside>
+
+<!-- Thanh trên cùng (hiện nút menu trên mobile) -->
+<header th:fragment="topbar" class="admin-topbar">
+    <a th:href="@{/admin}" class="admin-topbar__logo">TripleT Admin</a>
+    <span class="admin-topbar__user">Đăng nhập: <strong sec:authentication="name">admin@triplet.vn</strong></span>
+    <button type="button" class="admin-burger" data-admin-nav-toggle aria-controls="admin-sidebar"
+            aria-expanded="false" aria-label="Mở menu quản trị">
+        <span></span><span></span><span></span>
+    </button>
+</header>
+
+<div th:fragment="overlay" class="admin-overlay" data-admin-overlay></div>
+
+</body>
+</html>
