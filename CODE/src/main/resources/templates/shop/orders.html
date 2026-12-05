@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đơn hàng của tôi')}"></head>
+<body>
+<link rel="stylesheet" th:href="@{/css/account.css}">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div class="page-head"><h1>Tài khoản của tôi</h1></div>
+    <nav th:replace="~{fragments/ui :: accountTabs('orders')}"></nav>
+
+    <div th:replace="~{fragments/ui :: flash}"></div>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(orders)}">
+        <h2>Bạn chưa có đơn hàng nào</h2>
+        <p>Khi đặt hàng khi đã đăng nhập, đơn sẽ xuất hiện ở đây.</p>
+        <a class="btn" th:href="@{/products}">Bắt đầu mua sắm</a>
+    </div>
+
+    <div class="panel" th:unless="${#lists.isEmpty(orders)}" style="padding:0;overflow:hidden">
+        <div class="table-wrap">
+            <table class="order-table table-cards">
+                <caption class="visually-hidden">Danh sách đơn hàng của bạn</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Mã đơn</th>
+                        <th scope="col">Ngày đặt</th>
+                        <th scope="col" class="num">Sản phẩm</th>
+                        <th scope="col" class="num">Tổng tiền</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Xem</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="o : ${orders}">
+                        <td data-label="Mã đơn"><a class="order-ref" th:href="@{/account/orders/{ref}(ref=${o.reference})}" th:text="${o.reference}">TT-0001</a></td>
+                        <td data-label="Ngày đặt" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
+                        <td data-label="Sản phẩm" class="num" th:text="${#lists.size(o.items)}">1</td>
+                        <td data-label="Tổng tiền" class="num price" th:text="${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td data-label="Trạng thái"><span th:replace="~{fragments/ui :: statusBadge(${o.status})}">Chờ xử lý</span></td>
+                        <td class="cell-actions"><div class="actions"><a class="btn btn--ghost btn--sm" th:href="@{/account/orders/{ref}(ref=${o.reference})}">Chi tiết</a></div></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

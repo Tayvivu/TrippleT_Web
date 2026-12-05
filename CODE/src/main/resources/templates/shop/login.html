@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+<body>
+<link rel="stylesheet" th:href="@{/css/account.css}">
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div class="auth">
+        <div class="auth__head">
+            <h1>Đăng nhập</h1>
+            <p>Đăng nhập để mua với giá thành viên.</p>
+        </div>
+
+        <div th:replace="~{fragments/ui :: flash}"></div>
+        <div class="notice notice--ok" role="status"
+             th:if="${param.registered != null and success == null}">Đăng ký thành công! Hãy đăng nhập để hưởng giá thành viên.</div>
+        <div class="notice notice--error" role="alert" th:if="${param.error}">Sai email hoặc mật khẩu. Vui lòng thử lại.</div>
+
+        <form class="panel" th:action="@{/login}" method="post">
+            <div class="field">
+                <label for="username">Email</label>
+                <input type="email" id="username" name="username" required autocomplete="username" autofocus
+                       placeholder="ban@email.com">
+            </div>
+            <div class="field">
+                <label for="password">Mật khẩu</label>
+                <input type="password" id="password" name="password" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn--block">Đăng nhập</button>
+            <ul class="auth__perks">
+                <li>Giá thành viên hiển thị từ trang sản phẩm đến thanh toán.</li>
+                <li>Giỏ hàng hiện tại của bạn được giữ nguyên sau khi đăng nhập.</li>
+            </ul>
+        </form>
+
+        <p class="auth__alt">Chưa có tài khoản? <a th:href="@{/register}">Đăng ký</a></p>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

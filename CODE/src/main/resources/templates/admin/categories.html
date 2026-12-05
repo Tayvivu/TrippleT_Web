@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Danh mục')}"></head>
+<body class="admin">
+<div class="admin-shell" data-admin-shell>
+    <aside th:replace="~{admin/layout :: sidebar('categories')}"></aside>
+    <div th:replace="~{admin/layout :: overlay}"></div>
+    <div class="admin-main">
+        <header th:replace="~{admin/layout :: topbar}"></header>
+        <main class="admin-content">
+            <div class="admin-head">
+                <div>
+                    <h1>Danh mục</h1>
+                    <p class="admin-head__sub"><span th:text="${#lists.size(categories)}">0</span> danh mục</p>
+                </div>
+            </div>
+
+            <div th:replace="~{fragments/ui :: flash}"></div>
+
+            <div class="admin-split">
+                <div class="table-panel">
+                    <p class="table-empty" th:if="${#lists.isEmpty(categories)}">Chưa có danh mục nào.</p>
+                    <div class="table-wrap" th:unless="${#lists.isEmpty(categories)}">
+                        <table class="data-table">
+                            <caption class="visually-hidden">Danh sách danh mục</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Tên danh mục</th>
+                                    <th scope="col">Slug</th>
+                                    <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${categories}">
+                                    <td data-label="Tên danh mục"><strong th:text="${c.name}">Áo thun</strong></td>
+                                    <td data-label="Slug" th:text="${c.slug}">ao-thun</td>
+                                    <td class="cell-actions"><div class="actions">
+                                        <a class="btn btn--ghost btn--sm" th:href="@{/admin/categories(editId=${c.id})}">Sửa</a>
+                                        <form th:action="@{/admin/categories/{id}/delete(id=${c.id})}" method="post"
+                                              th:attr="data-confirm=${'Xóa danh mục ' + c.name + '? Danh mục đang có sản phẩm sẽ không xóa được.'}">
+                                            <button type="submit" class="btn btn--danger-ghost btn--sm">Xóa</button>
+                                        </form>
+                                    </div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <section class="panel" aria-labelledby="cat-form-title">
+                    <h2 id="cat-form-title" th:text="${categoryForm.id != null} ? 'Sửa danh mục' : 'Thêm danh mục'">Thêm danh mục</h2>
+                    <form th:action="@{/admin/categories}" method="post">
+                        <input type="hidden" name="id" th:if="${categoryForm.id != null}" th:value="${categoryForm.id}">
+                        <div class="field">
+                            <label for="cat-name">Tên danh mục</label>
+                            <input type="text" id="cat-name" name="name" th:value="${categoryForm.name}" required maxlength="100">
+                        </div>
+                        <div class="field">
+                            <label for="cat-slug">Slug</label>
+                            <input type="text" id="cat-slug" name="slug" th:value="${categoryForm.slug}" maxlength="100">
+                            <p class="hint">Để trống để tự tạo từ tên danh mục.</p>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn" th:text="${categoryForm.id != null} ? 'Lưu thay đổi' : 'Thêm danh mục'">Thêm danh mục</button>
+                            <a class="btn btn--ghost" th:if="${categoryForm.id != null}" th:href="@{/admin/categories}">Hủy sửa</a>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

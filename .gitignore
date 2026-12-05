@@ -1,0 +1,20 @@
+# Build
+target/
+build/
+# IntelliJ
+.idea/
+*.iml
+out/
+# Secrets / local config
+.env
+**/application.properties
+**/application-local.properties
+# Uploads
+uploads/
+# OS
+.DS_Store
+Thumbs.db
+# Local specs & tooling (do not push)
+specs/
+memory/
+graphify-out/

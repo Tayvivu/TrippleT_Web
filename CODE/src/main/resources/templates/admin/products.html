@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/layout :: head('Sản phẩm')}"></head>
+<body class="admin">
+<div class="admin-shell" data-admin-shell>
+    <aside th:replace="~{admin/layout :: sidebar('products')}"></aside>
+    <div th:replace="~{admin/layout :: overlay}"></div>
+    <div class="admin-main">
+        <header th:replace="~{admin/layout :: topbar}"></header>
+        <main class="admin-content">
+            <div class="admin-head">
+                <div>
+                    <h1>Sản phẩm</h1>
+                    <p class="admin-head__sub"><span th:text="${#lists.size(products)}">0</span> sản phẩm</p>
+                </div>
+                <a class="btn" th:href="@{/admin/products/new}">Thêm sản phẩm</a>
+            </div>
+
+            <div th:replace="~{fragments/ui :: flash}"></div>
+
+            <div class="toolbar" th:unless="${#lists.isEmpty(products)}">
+                <label class="visually-hidden" for="product-filter">Lọc sản phẩm</label>
+                <input type="search" id="product-filter" placeholder="Lọc theo tên, danh mục, trạng thái..."
+                       data-table-filter="#product-table" autocomplete="off">
+            </div>
+
+            <div class="table-panel">
+                <p class="table-empty" th:if="${#lists.isEmpty(products)}">Chưa có sản phẩm nào. Hãy thêm sản phẩm đầu tiên.</p>
+                <div class="table-wrap" th:unless="${#lists.isEmpty(products)}">
+                    <table class="data-table" id="product-table">
+                        <caption class="visually-hidden">Danh sách sản phẩm</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Sản phẩm</th>
+                                <th scope="col">Danh mục</th>
+                                <th scope="col" class="num">Giá khách</th>
+                                <th scope="col" class="num">Giá thành viên</th>
+                                <th scope="col" class="num">Tồn kho</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="p : ${products}">
+                                <td class="cell-main">
+                                    <div class="cell-product">
+                                        <div class="thumb"><img th:replace="~{fragments/layout :: productImage(${p.imagePath}, ${p.name})}"></div>
+                                        <div>
+                                            <strong th:text="${p.name}">Áo thun basic</strong>
+                                            <span class="sub" th:text="${p.slug}">ao-thun-basic</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Danh mục" th:text="${p.category != null ? p.category.name : '—'}">Áo thun</td>
+                                <td data-label="Giá khách" class="num" th:text="${#numbers.formatDecimal(p.guestPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                                <td data-label="Giá thành viên" class="num" th:text="${#numbers.formatDecimal(p.memberPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                                <td data-label="Tồn kho" class="num"
+                                    th:classappend="${p.stock == 0} ? 'stock-out' : (${p.stock <= 5} ? 'stock-low')"
+                                    th:text="${p.stock == 0} ? 'Hết hàng' : ${p.stock}">10</td>
+                                <td data-label="Trạng thái">
+                                    <span class="status" th:classappend="${p.status.name() == 'ACTIVE'} ? 'status--active' : 'status--hidden'"
+                                          th:text="${p.status.name() == 'ACTIVE'} ? 'Đang bán' : 'Đã ẩn'">Đang bán</span>
+                                </td>
+                                <td class="cell-actions"><div class="actions">
+                                    <a class="btn btn--ghost btn--sm" th:href="@{/admin/products/{id}/edit(id=${p.id})}">Sửa</a>
+                                    <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post">
+                                        <button type="submit" class="btn btn--ghost btn--sm"
+                                                th:text="${p.status.name() == 'ACTIVE'} ? 'Ẩn' : 'Hiện'">Ẩn</button>
+                                    </form>
+                                    <form th:action="@{/admin/products/{id}/delete(id=${p.id})}" method="post"
+                                          th:attr="data-confirm=${'Xóa sản phẩm ' + p.name + '? Nếu sản phẩm đã có trong đơn hàng, hệ thống sẽ chuyển sang trạng thái ẩn thay vì xóa.'}">
+                                        <button type="submit" class="btn btn--danger-ghost btn--sm">Xóa</button>
+                                    </form>
+                                </div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>
