@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+<head th:replace="~{fragments/layout :: head('Log in')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container">
-    <h1>Đăng nhập</h1>
-    <p th:if="${param.error}" class="error">Sai email hoặc mật khẩu.</p>
+    <h1>Log in</h1>
+    <p th:if="${param.error}" class="error">Wrong email or password.</p>
     <form th:action="@{/login}" method="post">
         <label>Email <input type="text" name="username" required></label>
-        <label>Mật khẩu <input type="password" name="password" required></label>
-        <button type="submit">Đăng nhập</button>
+        <label>Password <input type="password" name="password" required></label>
+        <button type="submit">Log in</button>
     </form>
 </main>
 </body>

@@ -10,23 +10,35 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap">
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <link rel="stylesheet" th:href="@{/css/shop.css}">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
     <script th:src="@{/js/layout.js}" defer></script>
     <script th:src="@{/js/cart.js}" defer></script>
 </head>
 <body>
 
 <header th:fragment="header" class="site-header" data-site-header>
-    <div class="promo-bar" sec:authorize="isAnonymous()">
-        <span>Log in to get member prices.</span>
-        <a th:href="@{/login}">Log in</a>
+    <div class="promo-bar">
+        <span>Log in to get member prices on every order.</span>
+        <a sec:authorize="isAnonymous()" th:href="@{/login}">Log in</a>
     </div>
 
     <div class="site-header__inner container-wide">
-        <a th:href="@{/}" class="logo">TripleT</a>
+        <a th:href="@{/}" class="logo">TRIPLET</a>
 
+        <div class="header-icons">
+            <details class="search-drop"><summary aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4"/></svg></summary>
+            <form class="search" role="search" th:action="@{/products}" method="get">
+                <label class="visually-hidden" for="site-search">Search products</label>
+                <input type="search" id="site-search" name="q" placeholder="Search products..."
+                       th:value="${param.q != null ? param.q[0] : ''}" autocomplete="off">
+                <button type="submit">Search</button>
+            </form>
+            </details>
+            <a th:href="@{/login}" sec:authorize="isAnonymous()" aria-label="Log in"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4a4 4 0 100 8 4 4 0 000-8zM5 20c0-4 3-6 7-6s7 2 7 6"/></svg></a>
+        </div>
         <a th:href="@{/cart}" class="cart-link" aria-label="Cart">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -44,17 +56,14 @@
         </button>
 
         <div class="site-header__panel" id="site-panel">
-            <form class="search" role="search" th:action="@{/products}" method="get">
-                <label class="visually-hidden" for="site-search">Search products</label>
-                <input type="search" id="site-search" name="q" placeholder="Search products..."
-                       th:value="${param.q != null ? param.q[0] : ''}" autocomplete="off">
-                <button type="submit">Search</button>
-            </form>
 
             <nav class="nav" aria-label="Main menu">
-                <a th:href="@{/products}">Products</a>
+                <a th:href="@{/}">Home</a>
+                <a th:href="@{/products}">Shop</a>
+                <a th:href="@{/products(category='men')}">Men</a>
+                <a th:href="@{/products(category='women')}">Women</a>
+                <a th:href="@{/products(sort='newest')}">Collection</a>
                 <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Admin</a>
-                <a sec:authorize="isAnonymous()" th:href="@{/login}">Log in</a>
                 <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post">
                     <button type="submit">Log out</button>
                 </form>
@@ -64,9 +73,11 @@
 </header>
 
 <footer th:fragment="footer" class="site-footer">
-    <div class="container-wide">
-        <span>© TripleT – affordable clothes for students.</span>
-        <span>Payments are simulated. No real charges.</span>
+    <div class="container-wide footer-grid">
+        <div><a class="logo" th:href="@{/}">TRIPLET</a><p>Everyday essentials for students.</p></div>
+        <div><h3>House</h3><a th:href="@{/}">Home</a><a th:href="@{/products}">Collection</a></div>
+        <div><h3>Client care</h3><a th:href="@{/cart}">Shopping bag</a><a th:href="@{/login}">My account</a></div>
+        <p class="footer-legal">© TripleT. Payments are simulated. No real charges.</p>
     </div>
 </footer>
 

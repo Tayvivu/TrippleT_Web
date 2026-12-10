@@ -8,7 +8,7 @@
       th:attr="data-update-url=@{/cart/update},data-remove-url=@{/cart/remove}">
 
     <div class="page-head">
-        <h1 data-cart-heading tabindex="-1">Cart</h1>
+        <h1 data-cart-heading tabindex="-1">Your shopping bag</h1>
         <p class="muted" data-cart-filled th:hidden="${#lists.isEmpty(cart.items)}"
            data-cart-count-text th:text="${cart.count} + ' items'">0 items</p>
     </div>
@@ -20,6 +20,8 @@
     </div>
 
     <div class="cart-layout" data-cart-filled th:hidden="${#lists.isEmpty(cart.items)}">
+        <div>
+        <div class="cart-head" aria-hidden="true"><span>Product</span><span>Price</span><span>Quantity</span><span>Total</span></div>
         <ul class="cart-list" aria-label="Items in cart">
             <li class="cart-item" data-cart-item th:each="i : ${cart.items}"
                 th:attr="data-product-id=${i.productId},data-size=${i.size}">
@@ -31,10 +33,12 @@
                         <a th:href="@{/products/{slug}(slug=${i.slug})}" th:text="${i.name}">Product name</a>
                     </h2>
                     <p class="cart-item__meta">
-                        Size <span th:text="${i.size}">M</span> ·
-                        <span th:text="${#numbers.formatDecimal(i.unitPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                        Size <span th:text="${i.size}">M</span>
                     </p>
+                <button type="button" class="link-danger" data-cart-remove
+                        th:attr="aria-label='Remove ' + ${i.name} + ' size ' + ${i.size} + ' from cart'">Remove</button>
                 </div>
+                <span class="cart-item__price"><span th:text="${#numbers.formatDecimal(i.unitPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span></span>
                 <div class="qty">
                     <button type="button" data-qty-step="-1" aria-label="Decrease quantity">−</button>
                     <input type="number" data-qty-input min="1" th:max="${i.stock}" th:value="${i.quantity}"
@@ -43,10 +47,10 @@
                 </div>
                 <strong class="cart-item__total" data-line-total
                         th:text="${#numbers.formatDecimal(i.lineTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
-                <button type="button" class="link-danger" data-cart-remove
-                        th:attr="aria-label='Remove ' + ${i.name} + ' size ' + ${i.size} + ' from cart'">Remove</button>
             </li>
         </ul>
+        <a class="btn btn--ghost" th:href="@{/products}">Continue shopping</a>
+        </div>
 
         <aside class="summary" aria-labelledby="summary-title">
             <h2 id="summary-title">Order summary</h2>
@@ -64,9 +68,11 @@
                     <dd data-cart-total th:text="${#numbers.formatDecimal(cart.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
                 </div>
             </dl>
-            <p class="muted" style="font-size:.9rem">Enter a coupon code at checkout.</p>
-            <a class="btn btn--block" th:href="@{/checkout}">Checkout</a>
-            <p style="margin:.75rem 0 0;text-align:center"><a th:href="@{/products}">Continue shopping</a></p>
+            <form class="coupon" th:action="@{/checkout}" method="get">
+                <input type="text" name="couponCode" aria-label="Discount code" placeholder="Discount code">
+                <button class="btn" type="submit">Apply</button>
+            </form>
+            <a class="btn btn--block" th:href="@{/checkout}">Proceed to checkout</a>
         </aside>
     </div>
 </main>

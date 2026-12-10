@@ -153,6 +153,7 @@
 
         form.addEventListener('submit', function (e) {
             e.preventDefault();
+            var buyNow = e.submitter && e.submitter.hasAttribute('data-buy-now');
             var r = selectedSize();
             if (!r) {
                 showSizeError('Select a size before adding to cart.');
@@ -174,6 +175,7 @@
             postJson(urls.add, { productId: Number(productId), size: r.value, quantity: qty })
                 .then(function (data) {
                     updateBadge(data.cartCount);
+                    if (buyNow) { window.location.assign(urls.cart); return; }
                     showToast(data.message || 'Added to cart.');
                     if (feedback) {
                         feedback.hidden = false;
