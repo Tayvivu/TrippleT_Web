@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | TripleT Admin'">TripleT Admin</title>
+    <meta th:if="${_csrf}" name="_csrf" th:content="${_csrf.token}">
+    <meta th:if="${_csrf}" name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/shop.css}">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script th:src="@{/js/admin.js}" defer></script>
+</head>
+
+<body>
+<header th:fragment="topbar" class="admin-topbar">
+    <div class="admin-topbar__left">
+        <button type="button" class="admin-menu-btn" data-admin-toggle
+                aria-expanded="false" aria-controls="admin-sidebar" aria-label="Open navigation">
+            <span></span><span></span><span></span>
+        </button>
+        <a th:href="@{/admin}" class="logo">TRIPLET</a>
+        <span class="admin-topbar__badge">Admin Console</span>
+    </div>
+    <div class="admin-topbar__right">
+        <a th:href="@{/}" class="admin-topbar__link">Storefront →</a>
+    </div>
+</header>
+
+<aside th:fragment="sidebar(active)" id="admin-sidebar" class="admin-sidebar" aria-label="Admin navigation">
+    <nav class="admin-nav">
+        <span class="admin-nav__label">Overview</span>
+        <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'is-active'">Dashboard</a>
+
+        <span class="admin-nav__label">Catalog</span>
+        <a th:href="@{/admin/categories}" th:classappend="${active == 'categories'} ? 'is-active'">Categories</a>
+        <a th:href="@{/admin/products}" th:classappend="${active == 'products'} ? 'is-active'">Products</a>
+
+        <span class="admin-nav__label">Sales</span>
+        <a th:href="@{/admin/orders}" th:classappend="${active == 'orders'} ? 'is-active'">Orders</a>
+    </nav>
+
+    <div class="admin-nav admin-nav__foot">
+        <a th:href="@{/}">← Back to shop</a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">Log out</button>
+        </form>
+    </div>
+</aside>
+
+<div th:fragment="backdrop" class="admin-backdrop" data-admin-backdrop></div>
+
+<nav th:fragment="accountSidebar(active)" class="account-nav" aria-label="Account navigation">
+    <div class="account-nav__user">
+        <small class="eyebrow">Member account</small>
+        <strong th:text="${user != null ? user.name : #authentication.name}">Member</strong>
+        <span th:if="${user != null}" th:text="${user.email}">member@triplet.local</span>
+    </div>
+    <div class="account-nav__links">
+        <a th:href="@{/account/profile}" th:classappend="${active == 'profile'} ? 'is-active'">Profile</a>
+        <a th:href="@{/account/orders}" th:classappend="${active == 'orders'} ? 'is-active'">Orders</a>
+        <a th:href="@{/cart}">Shopping bag</a>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">Log out</button>
+        </form>
+    </div>
+</nav>
+</body>
+</html>

@@ -1,109 +1,136 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/layout :: head(${product.id != null ? 'Sửa sản phẩm' : 'Thêm sản phẩm'})}"></head>
-<body class="admin">
-<div class="admin-shell" data-admin-shell>
-    <aside th:replace="~{admin/layout :: sidebar('products')}"></aside>
-    <div th:replace="~{admin/layout :: overlay}"></div>
-    <div class="admin-main">
-        <header th:replace="~{admin/layout :: topbar}"></header>
-        <main class="admin-content">
-            <ol class="breadcrumb">
-                <li><a th:href="@{/admin/products}">Sản phẩm</a></li>
-                <li aria-current="page" th:text="${product.id != null} ? 'Sửa sản phẩm' : 'Thêm sản phẩm'">Thêm sản phẩm</li>
-            </ol>
-            <div class="admin-head">
-                <h1 th:text="${product.id != null} ? 'Sửa sản phẩm' : 'Thêm sản phẩm'">Thêm sản phẩm</h1>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin-layout :: head(${productForm.id != null ? 'Edit product' : 'New product'})}"></head>
+<body class="admin-body">
+<header th:replace="~{fragments/admin-layout :: topbar}"></header>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('products')}"></aside>
+
+    <main class="admin-main">
+        <div class="admin-head">
+            <div>
+                <small class="eyebrow">Catalog / Products</small>
+                <h1 th:text="${productForm.id != null} ? 'Edit product' : 'New product'">New product</h1>
+            </div>
+            <a class="btn btn--ghost btn--sm" th:href="@{/admin/products}">← Back to products</a>
+        </div>
+
+        <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Error</p>
+
+        <form class="form-card"
+              th:action="${productForm.id != null} ? @{/admin/products/{id}(id=${productForm.id})} : @{/admin/products}"
+              th:object="${productForm}" method="post" enctype="multipart/form-data" novalidate
+              data-submit-once data-loading-text="Saving product...">
+
+            <input type="hidden" th:field="*{id}">
+
+            <div class="notice notice--error" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="e : ${#fields.globalErrors()}" th:text="${e}" style="margin:0">Error</p>
             </div>
 
-            <div th:replace="~{fragments/ui :: flash}"></div>
-
-            <!-- enctype multipart là bắt buộc để upload ảnh -->
-            <form class="admin-form" th:action="@{/admin/products}" method="post" enctype="multipart/form-data">
-                <input type="hidden" name="id" th:if="${product.id != null}" th:value="${product.id}">
-
-                <section class="panel" aria-labelledby="basic-title">
-                    <h2 id="basic-title">Thông tin cơ bản</h2>
-                    <div class="field">
-                        <label for="p-name">Tên sản phẩm</label>
-                        <input type="text" id="p-name" name="name" th:value="${product.name}" required maxlength="200">
-                    </div>
-                    <div class="field-grid">
-                        <div class="field">
-                            <label for="p-category">Danh mục</label>
-                            <select id="p-category" name="categoryId">
-                                <option value="">— Chưa phân loại —</option>
-                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
-                                        th:selected="${product.category != null and product.category.id == c.id}">Áo thun</option>
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="p-slug">Slug</label>
-                            <input type="text" id="p-slug" name="slug" th:value="${product.slug}" maxlength="200">
-                            <p class="hint">Để trống để tự tạo từ tên.</p>
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label for="p-desc">Mô tả</label>
-                        <textarea id="p-desc" name="description" rows="4" th:text="${product.description}"></textarea>
-                    </div>
-                </section>
-
-                <section class="panel" aria-labelledby="price-title">
-                    <h2 id="price-title">Giá và kho</h2>
-                    <div class="field-grid field-grid--3">
-                        <div class="field">
-                            <label for="p-guest">Giá khách (đ)</label>
-                            <input type="number" id="p-guest" name="guestPrice" th:value="${product.guestPrice}" required min="0" step="any" inputmode="decimal">
-                        </div>
-                        <div class="field">
-                            <label for="p-member">Giá thành viên (đ)</label>
-                            <input type="number" id="p-member" name="memberPrice" th:value="${product.memberPrice}" required min="0" step="any" inputmode="decimal">
-                        </div>
-                        <div class="field">
-                            <label for="p-stock">Tồn kho</label>
-                            <input type="number" id="p-stock" name="stock" th:value="${product.stock}" required min="0" step="1" inputmode="numeric">
-                        </div>
-                    </div>
-                    <div class="field-grid">
-                        <div class="field">
-                            <label for="p-sizes">Size có bán</label>
-                            <input type="text" id="p-sizes" name="sizes" th:value="${product.sizes}" maxlength="50" placeholder="S,M,L,XL">
-                            <p class="hint">Ngăn cách bằng dấu phẩy. Để trống sẽ dùng S,M,L,XL.</p>
-                        </div>
-                        <div class="field">
-                            <label for="p-status">Trạng thái</label>
-                            <select id="p-status" name="status">
-                                <option th:each="s : ${statuses}" th:value="${s.name()}"
-                                        th:text="${s.name() == 'ACTIVE'} ? 'Đang bán' : 'Đã ẩn'"
-                                        th:selected="${product.status != null and product.status == s}">Đang bán</option>
-                            </select>
-                            <p class="hint">Sản phẩm ẩn không hiện ở cửa hàng.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="panel" aria-labelledby="image-title">
-                    <h2 id="image-title">Hình ảnh</h2>
-                    <div class="image-field">
-                        <div class="thumb" id="image-preview">
-                            <img th:replace="~{fragments/layout :: productImage(${product.imagePath}, ${product.name})}">
-                        </div>
-                        <div class="image-field__input">
-                            <label for="p-image">Chọn ảnh mới</label>
-                            <input type="file" id="p-image" name="imageFile" accept="image/*" data-image-input="#image-preview">
-                            <p class="hint" th:text="${product.id != null} ? 'Bỏ trống để giữ ảnh hiện tại.' : 'Có thể thêm ảnh sau.'">Bỏ trống để giữ ảnh hiện tại.</p>
-                        </div>
-                    </div>
-                </section>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn" th:text="${product.id != null} ? 'Lưu thay đổi' : 'Thêm sản phẩm'">Lưu</button>
-                    <a class="btn btn--ghost" th:href="@{/admin/products}">Hủy</a>
+            <div class="field-grid">
+                <div class="field">
+                    <label for="prod-name">Product name</label>
+                    <input type="text" id="prod-name" th:field="*{name}"
+                           data-slug-source="prod-slug" placeholder="e.g. Áo thun basic trắng" required
+                           th:aria-invalid="${#fields.hasErrors('name')}">
+                    <p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Error</p>
                 </div>
-            </form>
-        </main>
-    </div>
+
+                <div class="field">
+                    <label for="prod-slug">Slug</label>
+                    <input type="text" id="prod-slug" th:field="*{slug}"
+                           placeholder="e.g. ao-thun-basic-trang" required
+                           th:aria-invalid="${#fields.hasErrors('slug')}">
+                    <p class="error" th:if="${#fields.hasErrors('slug')}" th:errors="*{slug}">Error</p>
+                </div>
+            </div>
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="prod-category">Category</label>
+                    <select id="prod-category" th:field="*{categoryId}" required
+                            th:aria-invalid="${#fields.hasErrors('categoryId')}">
+                        <option value="">Select category...</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Category</option>
+                    </select>
+                    <p class="error" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label for="prod-status">Status</label>
+                    <select id="prod-status" th:field="*{status}" required>
+                        <option th:each="st : ${T(com.triplet.shop.entity.ProductStatus).values()}"
+                                th:value="${st.name()}" th:text="${st.name()}">ACTIVE</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="guestPrice">Guest price (đ)</label>
+                    <input type="number" id="guestPrice" th:field="*{guestPrice}" min="0" step="1000"
+                           inputmode="numeric" required
+                           th:aria-invalid="${#fields.hasErrors('guestPrice')}">
+                    <p class="error" th:if="${#fields.hasErrors('guestPrice')}" th:errors="*{guestPrice}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label for="memberPrice">Member price (đ)</label>
+                    <input type="number" id="memberPrice" th:field="*{memberPrice}" min="0" step="1000"
+                           inputmode="numeric" required
+                           th:aria-invalid="${#fields.hasErrors('memberPrice')}">
+                    <p class="hint">Should be lower than or equal to guest price.</p>
+                    <p class="error" th:if="${#fields.hasErrors('memberPrice')}" th:errors="*{memberPrice}">Error</p>
+                </div>
+            </div>
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="stock">Stock quantity</label>
+                    <input type="number" id="stock" th:field="*{stock}" min="0" step="1"
+                           inputmode="numeric" required
+                           th:aria-invalid="${#fields.hasErrors('stock')}">
+                    <p class="error" th:if="${#fields.hasErrors('stock')}" th:errors="*{stock}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label for="imagePath">Image path <span class="muted">(optional)</span></label>
+                    <input type="text" id="imagePath" th:field="*{imagePath}"
+                           placeholder="/uploads/product.jpg or filename.jpg">
+                    <p class="hint">Auto-filled when uploading a file, or enter an existing path.</p>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="imageFile">Upload product image</label>
+                <div class="image-preview">
+                    <img id="product-preview"
+                         th:src="${#strings.isEmpty(productForm.imagePath)} ? @{/images/placeholder.svg}
+                                 : (${#strings.startsWith(productForm.imagePath, '/')} ? @{${productForm.imagePath}} : @{'/images/' + ${productForm.imagePath}})"
+                         alt="Product preview">
+                </div>
+                <input type="file" id="imageFile" name="imageFile" accept="image/*" data-image-input="product-preview">
+            </div>
+
+            <div class="field">
+                <label for="description">Description</label>
+                <textarea id="description" th:field="*{description}"
+                          placeholder="Fabric weight, fit notes, care instructions..."></textarea>
+                <p class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Error</p>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn"
+                        th:text="${productForm.id != null} ? 'Save changes' : 'Create product'">Save product</button>
+                <a class="btn btn--ghost" th:href="@{/admin/products}">Cancel</a>
+            </div>
+        </form>
+    </main>
 </div>
+
+<div th:replace="~{fragments/admin-layout :: backdrop}"></div>
 </body>
 </html>

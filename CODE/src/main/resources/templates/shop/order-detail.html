@@ -1,73 +1,123 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Order ' + ${order.reference})}"></head>
 <body>
-<link rel="stylesheet" th:href="@{/css/account.css}">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <ol class="breadcrumb">
-        <li><a th:href="@{/account/profile}">Tài khoản</a></li>
-        <li><a th:href="@{/account/orders}">Đơn hàng</a></li>
-        <li aria-current="page" th:text="${order.reference}">TT-0001</li>
-    </ol>
 
-    <div class="order-head">
-        <h1>Đơn hàng <span th:text="${order.reference}">TT-0001</span></h1>
-        <span th:replace="~{fragments/ui :: statusBadge(${order.status})}">Chờ xử lý</span>
+<main class="container">
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb">
+            <li><a th:href="@{/}">Home</a></li>
+            <li><a th:href="@{/account/profile}">Account</a></li>
+            <li><a th:href="@{/account/orders}">Orders</a></li>
+            <li th:text="${order.reference}">TT-0001</li>
+        </ol>
+    </nav>
+
+    <div class="page-head page-head--rule">
+        <div>
+            <small class="eyebrow">Order details</small>
+            <h1 th:text="${order.reference}">TT-0001</h1>
+        </div>
+        <span class="status-badge"
+              th:classappend="'status-badge--' + ${#strings.toLowerCase(order.status.name())}"
+              th:text="${order.status.name()}">PENDING</span>
     </div>
 
-    <section class="panel" aria-labelledby="info-title">
-        <h2 id="info-title">Thông tin giao hàng</h2>
-        <dl class="info-grid">
-            <div><dt>Người nhận</dt><dd th:text="${order.customerName}">Tên</dd></div>
-            <div><dt>Số điện thoại</dt><dd th:text="${order.phone}">0900000000</dd></div>
-            <div><dt>Email</dt><dd th:text="${order.email}">email@example.com</dd></div>
-            <div><dt>Ngày đặt</dt><dd th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</dd></div>
-            <div style="grid-column:1/-1"><dt>Địa chỉ giao hàng</dt><dd th:text="${order.address}">Địa chỉ</dd></div>
-            <div><dt>Thanh toán</dt><dd>Giả lập (không thu tiền thật)</dd></div>
-        </dl>
-    </section>
+    <div class="account-layout">
+        <nav th:replace="~{fragments/admin-layout :: accountSidebar('orders')}"></nav>
 
-    <section class="panel" aria-labelledby="items-title">
-        <h2 id="items-title">Sản phẩm</h2>
-        <div class="table-wrap">
-            <table class="order-table table-cards">
-                <thead>
-                    <tr>
-                        <th scope="col">Sản phẩm</th>
-                        <th scope="col">Size</th>
-                        <th scope="col" class="num">Đơn giá</th>
-                        <th scope="col" class="num">SL</th>
-                        <th scope="col" class="num">Thành tiền</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="i : ${order.items}">
-                        <td data-label="Sản phẩm" th:text="${i.productName}">Tên sản phẩm</td>
-                        <td data-label="Size" th:text="${i.selectedSize}">M</td>
-                        <td data-label="Đơn giá" class="num" th:text="${#numbers.formatDecimal(i.unitPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
-                        <td data-label="SL" class="num" th:text="${i.quantity}">1</td>
-                        <td data-label="Thành tiền" class="num" th:text="${#numbers.formatDecimal(i.lineTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <div class="account-main">
+            <section class="panel" aria-labelledby="order-meta-title">
+                <h2 id="order-meta-title">Delivery &amp; payment</h2>
+                <dl class="info-grid">
+                    <div>
+                        <dt>Recipient</dt>
+                        <dd th:text="${order.customerName}">Name</dd>
+                    </div>
+                    <div>
+                        <dt>Phone</dt>
+                        <dd th:text="${order.phone}">0900000000</dd>
+                    </div>
+                    <div>
+                        <dt>Email</dt>
+                        <dd th:text="${order.email}">email@example.com</dd>
+                    </div>
+                    <div>
+                        <dt>Placed on</dt>
+                        <dd th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</dd>
+                    </div>
+                    <div style="grid-column:1/-1">
+                        <dt>Delivery address</dt>
+                        <dd th:text="${order.address}">Address</dd>
+                    </div>
+                    <div>
+                        <dt>Payment method</dt>
+                        <dd th:text="${order.paymentMethod}">SIMULATED</dd>
+                    </div>
+                </dl>
+            </section>
 
-        <div class="summary summary--flat">
-            <dl>
-                <div class="row"><dt>Tạm tính</dt><dd th:text="${#numbers.formatDecimal(order.subtotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd></div>
-                <div class="row row--discount" th:if="${order.discount != null and order.discount.signum() > 0}">
-                    <dt>Giảm giá<span th:if="${order.couponCode != null}"> (<span th:text="${order.couponCode}">CODE</span>)</span></dt>
-                    <dd th:text="'−' + ${#numbers.formatDecimal(order.discount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+            <section class="panel" style="margin-top:1rem" aria-labelledby="order-items-title">
+                <h2 id="order-items-title">Items</h2>
+                <div class="table-wrap">
+                    <table class="data-table stack-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">Size</th>
+                            <th scope="col" class="num">Unit price</th>
+                            <th scope="col" class="num">Qty</th>
+                            <th scope="col" class="num">Line total</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="i : ${order.items}">
+                            <td data-label="Product" th:text="${i.productName}">Product name</td>
+                            <td data-label="Size" th:text="${i.selectedSize ?: '—'}">M</td>
+                            <td class="num" data-label="Unit price"
+                                th:text="${#numbers.formatDecimal(i.unitPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                            <td class="num" data-label="Qty" th:text="${i.quantity}">1</td>
+                            <td class="num" data-label="Line total"
+                                th:text="${#numbers.formatDecimal(i.lineTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="row"><dt>Phí vận chuyển</dt><dd th:text="${#numbers.formatDecimal(order.deliveryFee, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd></div>
-                <div class="row row--total"><dt>Tổng cộng</dt><dd th:text="${#numbers.formatDecimal(order.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd></div>
-            </dl>
-        </div>
-    </section>
 
-    <p><a class="btn btn--ghost" th:href="@{/account/orders}">← Quay lại danh sách đơn</a></p>
+                <div class="summary" style="position:static;padding:1rem 0 0;border:0;background:transparent">
+                    <dl style="margin:0">
+                        <div class="row">
+                            <dt>Subtotal</dt>
+                            <dd th:text="${#numbers.formatDecimal(order.subtotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                        </div>
+                        <div class="row row--discount" th:if="${order.discount != null and order.discount.signum() > 0}">
+                            <dt>
+                                Discount
+                                <span th:if="${order.couponCode != null}">(<span th:text="${order.couponCode}">CODE</span>)</span>
+                            </dt>
+                            <dd th:text="'−' + ${#numbers.formatDecimal(order.discount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                        </div>
+                        <div class="row">
+                            <dt>Delivery fee</dt>
+                            <dd th:text="${#numbers.formatDecimal(order.deliveryFee, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                        </div>
+                        <div class="row row--total">
+                            <dt>Total</dt>
+                            <dd th:text="${#numbers.formatDecimal(order.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</dd>
+                        </div>
+                    </dl>
+                </div>
+            </section>
+
+            <p style="margin-top:1.25rem">
+                <a class="btn btn--ghost" th:href="@{/account/orders}">← Back to orders</a>
+            </p>
+        </div>
+    </div>
 </main>
+
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

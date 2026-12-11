@@ -1,41 +1,62 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Log in')}"></head>
 <body>
-<link rel="stylesheet" th:href="@{/css/account.css}">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <div class="auth">
-        <div class="auth__head">
-            <h1>Đăng nhập</h1>
-            <p>Đăng nhập để mua với giá thành viên.</p>
+
+<main class="container auth-section">
+    <div class="auth-card">
+        <div class="auth-card__head">
+            <small class="eyebrow">Member access</small>
+            <h1>Log in</h1>
+            <p class="muted" style="margin:0">Sign in to unlock member prices and view your orders.</p>
         </div>
 
-        <div th:replace="~{fragments/ui :: flash}"></div>
-        <div class="notice notice--ok" role="status"
-             th:if="${param.registered != null and success == null}">Đăng ký thành công! Hãy đăng nhập để hưởng giá thành viên.</div>
-        <div class="notice notice--error" role="alert" th:if="${param.error}">Sai email hoặc mật khẩu. Vui lòng thử lại.</div>
+        <p class="notice notice--error" role="alert" th:if="${param.error}">
+            Invalid email or password. Please try again.
+        </p>
+        <p class="notice notice--ok" role="status" th:if="${param.logout}">
+            You have been logged out.
+        </p>
+        <p class="notice notice--ok" role="status" th:if="${param.registered}">
+            Account created successfully. Log in to activate member pricing.
+        </p>
+        <p class="notice notice--ok" role="status" th:if="${successMessage != null}" th:text="${successMessage}">
+            Success
+        </p>
+        <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">
+            Error
+        </p>
 
-        <form class="panel" th:action="@{/login}" method="post">
+        <div class="auth-perks">
+            <strong>Member pricing</strong>
+            Your current shopping bag stays intact after login and automatically switches to member prices.
+        </div>
+
+        <form th:action="@{/login}" method="post" data-submit-once data-loading-text="Signing in...">
             <div class="field">
                 <label for="username">Email</label>
-                <input type="email" id="username" name="username" required autocomplete="username" autofocus
-                       placeholder="ban@email.com">
+                <input type="email" id="username" name="username" autocomplete="email"
+                       placeholder="you@example.com" required autofocus>
             </div>
+
             <div class="field">
-                <label for="password">Mật khẩu</label>
-                <input type="password" id="password" name="password" required autocomplete="current-password">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" autocomplete="current-password"
+                       placeholder="Enter your password" required>
             </div>
-            <button type="submit" class="btn btn--block">Đăng nhập</button>
-            <ul class="auth__perks">
-                <li>Giá thành viên hiển thị từ trang sản phẩm đến thanh toán.</li>
-                <li>Giỏ hàng hiện tại của bạn được giữ nguyên sau khi đăng nhập.</li>
-            </ul>
+
+            <button type="submit" class="btn btn--block">Log in</button>
         </form>
 
-        <p class="auth__alt">Chưa có tài khoản? <a th:href="@{/register}">Đăng ký</a></p>
+        <div class="auth-card__foot">
+            <span>New to TripleT? <a th:href="@{/register}">Create an account</a></span>
+            <a th:href="@{/products}">Continue as guest →</a>
+        </div>
     </div>
 </main>
+
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>
