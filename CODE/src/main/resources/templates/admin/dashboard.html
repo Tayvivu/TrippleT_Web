@@ -1,60 +1,106 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/layout :: head('Tổng quan')}"></head>
-<body class="admin">
-<div class="admin-shell" data-admin-shell>
-    <aside th:replace="~{admin/layout :: sidebar('dashboard')}"></aside>
-    <div th:replace="~{admin/layout :: overlay}"></div>
-    <div class="admin-main">
-        <header th:replace="~{admin/layout :: topbar}"></header>
-        <main class="admin-content">
-            <div class="admin-head">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin-layout :: head('Dashboard')}"></head>
+<body class="admin-body">
+<header th:replace="~{fragments/admin-layout :: topbar}"></header>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('dashboard')}"></aside>
+
+    <main class="admin-main">
+        <div class="admin-head">
+            <div>
+                <small class="eyebrow">Overview</small>
+                <h1>Dashboard</h1>
+            </div>
+            <div class="table-actions">
+                <a class="btn btn--sm" th:href="@{/admin/products/new}">+ New product</a>
+                <a class="btn btn--ghost btn--sm" th:href="@{/admin/orders}">View orders</a>
+            </div>
+        </div>
+
+        <section class="stat-grid" aria-label="Store metrics">
+            <article class="stat-card">
+                <span class="stat-card__label">Products</span>
+                <strong class="stat-card__value" th:text="${productCount ?: 0}">0</strong>
+                <span class="stat-card__sub">Catalog items</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-card__label">Categories</span>
+                <strong class="stat-card__value" th:text="${categoryCount ?: 0}">0</strong>
+                <span class="stat-card__sub">Active collections</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-card__label">Orders</span>
+                <strong class="stat-card__value" th:text="${orderCount ?: 0}">0</strong>
+                <span class="stat-card__sub">Total placed</span>
+            </article>
+            <article class="stat-card">
+                <span class="stat-card__label">Revenue</span>
+                <strong class="stat-card__value"
+                        th:text="${totalRevenue != null ? #numbers.formatDecimal(totalRevenue, 0, 'POINT', 0, 'COMMA') + ' đ' : '0 đ'}">0 đ</strong>
+                <span class="stat-card__sub">Non-cancelled total</span>
+            </article>
+        </section>
+
+        <section class="panel" aria-labelledby="recent-orders-title">
+            <div class="section-head" style="margin-top:0">
                 <div>
-                    <h1>Tổng quan</h1>
-                    <p class="admin-head__sub">Số liệu nhanh về cửa hàng.</p>
+                    <small class="eyebrow">Latest activity</small>
+                    <h2 id="recent-orders-title">Recent orders</h2>
                 </div>
+                <a th:href="@{/admin/orders}">All orders →</a>
             </div>
 
-            <div th:replace="~{fragments/ui :: flash}"></div>
-
-            <section class="kpis" aria-label="Số liệu tổng quan">
-                <div class="kpi kpi--primary">
-                    <span class="kpi__label">Doanh thu</span>
-                    <span class="kpi__value" th:text="${#numbers.formatDecimal(totalSales, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
-                    <span class="kpi__hint">Tính các đơn chưa bị hủy</span>
-                </div>
-                <a class="kpi kpi--alert" th:href="@{/admin/orders}">
-                    <span class="kpi__label">Đơn chờ xử lý</span>
-                    <span class="kpi__value" th:text="${pendingOrders}">0</span>
-                    <span class="kpi__hint">Xem danh sách đơn</span>
-                </a>
-                <a class="kpi" th:href="@{/admin/orders}">
-                    <span class="kpi__label">Tổng đơn hàng</span>
-                    <span class="kpi__value" th:text="${totalOrders}">0</span>
-                </a>
-                <div class="kpi">
-                    <span class="kpi__label">Khách hàng</span>
-                    <span class="kpi__value" th:text="${totalCustomers}">0</span>
-                    <span class="kpi__hint">Tài khoản thành viên</span>
-                </div>
-                <a class="kpi" th:href="@{/admin/products}">
-                    <span class="kpi__label">Sản phẩm</span>
-                    <span class="kpi__value" th:text="${totalProducts}">0</span>
-                </a>
-                <a class="kpi" th:href="@{/admin/categories}">
-                    <span class="kpi__label">Danh mục</span>
-                    <span class="kpi__value" th:text="${totalCategories}">0</span>
-                </a>
-            </section>
-
-            <h2>Thao tác nhanh</h2>
-            <div class="quick-links">
-                <a class="btn" th:href="@{/admin/products/new}">Thêm sản phẩm</a>
-                <a class="btn btn--ghost" th:href="@{/admin/categories}">Quản lý danh mục</a>
-                <a class="btn btn--ghost" th:href="@{/admin/orders}">Xem đơn hàng</a>
+            <div class="empty-state" th:if="${recentOrders == null or #lists.isEmpty(recentOrders)}">
+                <h2>No orders yet</h2>
+                <p>New guest and member orders will appear here.</p>
             </div>
-        </main>
-    </div>
+
+            <div class="table-wrap" th:unless="${recentOrders == null or #lists.isEmpty(recentOrders)}">
+                <table class="data-table stack-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Placed on</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Total</th>
+                        <th scope="col" class="actions-cell">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${recentOrders}">
+                        <td data-label="Order">
+                            <a th:href="@{/admin/orders/{id}(id=${o.id})}"
+                               style="font-weight:700;text-decoration:none"
+                               th:text="${o.reference}">TT-0001</a>
+                        </td>
+                        <td data-label="Customer" th:text="${o.customerName}">Customer</td>
+                        <td data-label="Placed on"
+                            th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
+                        <td data-label="Status">
+                            <span class="status-badge"
+                                  th:classappend="'status-badge--' + ${#strings.toLowerCase(o.status.name())}"
+                                  th:text="${o.status.name()}">PENDING</span>
+                        </td>
+                        <td class="num" data-label="Total"
+                            th:text="${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td class="actions-cell no-label">
+                            <div class="table-actions">
+                                <a class="btn btn--ghost btn--sm"
+                                   th:href="@{/admin/orders/{id}(id=${o.id})}">Details</a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 </div>
+
+<div th:replace="~{fragments/admin-layout :: backdrop}"></div>
 </body>
 </html>

@@ -1,52 +1,99 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Hồ sơ của tôi')}"></head>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('My profile')}"></head>
 <body>
-<link rel="stylesheet" th:href="@{/css/account.css}">
 <header th:replace="~{fragments/layout :: header}"></header>
+
 <main class="container">
-    <div class="page-head"><h1>Tài khoản của tôi</h1></div>
-    <nav th:replace="~{fragments/ui :: accountTabs('profile')}"></nav>
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb">
+            <li><a th:href="@{/}">Home</a></li>
+            <li>Account</li>
+            <li>Profile</li>
+        </ol>
+    </nav>
 
-    <div th:replace="~{fragments/ui :: flash}"></div>
+    <div class="page-head page-head--rule">
+        <div>
+            <small class="eyebrow">My account</small>
+            <h1>Profile</h1>
+        </div>
+        <span class="tag tag--member">Member price active</span>
+    </div>
 
-    <div class="account-grid">
-        <aside class="panel profile-card" aria-label="Tóm tắt tài khoản">
-            <div class="avatar" aria-hidden="true"
-                 th:text="${#strings.toUpperCase(#strings.substring(user.name, 0, 1))}">T</div>
-            <h2 th:text="${user.name}">Tên khách hàng</h2>
-            <p class="muted" th:text="${user.email}">email@example.com</p>
-            <span class="tag tag--member">Thành viên – giá ưu đãi</span>
-            <div><a class="btn btn--ghost btn--sm" th:href="@{/account/orders}">Xem đơn hàng</a></div>
-        </aside>
+    <div class="account-layout">
+        <nav th:replace="~{fragments/admin-layout :: accountSidebar('profile')}"></nav>
 
-        <section class="panel" aria-labelledby="profile-title">
-            <h2 id="profile-title">Thông tin cá nhân</h2>
-            <form th:action="@{/account/profile}" method="post">
-                <div class="field">
-                    <label for="email">Email</label>
-                    <input type="email" id="email" th:value="${user.email}" readonly>
-                    <p class="hint">Email dùng để đăng nhập nên không thể thay đổi.</p>
-                </div>
-                <div class="field">
-                    <label for="name">Họ và tên</label>
-                    <input type="text" id="name" name="name" th:value="${user.name}" required maxlength="100" autocomplete="name">
-                </div>
-                <div class="field">
-                    <label for="phone">Số điện thoại</label>
-                    <input type="tel" id="phone" name="phone" th:value="${user.phone}" maxlength="20" autocomplete="tel" inputmode="tel">
-                </div>
-                <div class="field">
-                    <label for="address">Địa chỉ giao hàng</label>
-                    <textarea id="address" name="address" rows="3" maxlength="255" th:text="${user.address}" autocomplete="street-address"></textarea>
-                </div>
-                <div class="form-actions">
-                    <button type="submit" class="btn">Lưu thay đổi</button>
-                </div>
-            </form>
-        </section>
+        <div class="account-main">
+            <p class="notice notice--ok" role="status" th:if="${successMessage != null}" th:text="${successMessage}">Updated</p>
+            <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Error</p>
+
+            <section class="panel" aria-labelledby="profile-info-title">
+                <h2 id="profile-info-title">Account details</h2>
+
+                <form th:action="@{/account/profile}" th:object="${user}" method="post" novalidate
+                      data-submit-once data-loading-text="Saving...">
+
+                    <div class="notice notice--error" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                        <p th:each="e : ${#fields.globalErrors()}" th:text="${e}" style="margin:0">Error</p>
+                    </div>
+
+                    <div class="field-grid">
+                        <div class="field">
+                            <label for="name">Full name</label>
+                            <input type="text" id="name" th:field="*{name}" autocomplete="name" required
+                                   th:aria-invalid="${#fields.hasErrors('name')}">
+                            <p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" th:value="*{email}" readonly disabled>
+                            <p class="hint">Email is used to sign in and cannot be changed.</p>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="phone">Phone number</label>
+                        <input type="tel" id="phone" th:field="*{phone}" autocomplete="tel" inputmode="tel"
+                               placeholder="0901234567"
+                               th:aria-invalid="${#fields.hasErrors('phone')}">
+                        <p class="error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="address">Default delivery address</label>
+                        <textarea id="address" th:field="*{address}" autocomplete="street-address"
+                                  placeholder="House number, street, ward, district, city"
+                                  th:aria-invalid="${#fields.hasErrors('address')}"></textarea>
+                        <p class="error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}">Error</p>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn">Save changes</button>
+                        <a class="btn btn--ghost" th:href="@{/account/orders}">View order history</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel" style="margin-top:1rem" aria-labelledby="member-tier-title">
+                <h2 id="member-tier-title">Member benefits</h2>
+                <dl class="info-grid">
+                    <div>
+                        <dt>Account tier</dt>
+                        <dd th:text="${user.role != null ? user.role.name() : 'CUSTOMER'}">CUSTOMER</dd>
+                    </div>
+                    <div>
+                        <dt>Pricing tier</dt>
+                        <dd>Automatic member price on all products</dd>
+                    </div>
+                </dl>
+            </section>
+        </div>
     </div>
 </main>
+
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

@@ -1,48 +1,90 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Đăng ký')}"></head>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Register')}"></head>
 <body>
-<link rel="stylesheet" th:href="@{/css/account.css}">
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <div class="auth">
-        <div class="auth__head">
-            <h1>Tạo tài khoản</h1>
-            <p>Miễn phí, chỉ mất một phút.</p>
+
+<main class="container auth-section">
+    <div class="auth-card auth-card--wide">
+        <div class="auth-card__head">
+            <small class="eyebrow">Join TripleT</small>
+            <h1>Create account</h1>
+            <p class="muted" style="margin:0">Get member prices across the catalog, cart, and checkout.</p>
         </div>
 
-        <div th:replace="~{fragments/ui :: flash}"></div>
+        <p class="notice notice--error" role="alert" th:if="${registerError != null}" th:text="${registerError}">Error</p>
+        <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Error</p>
 
-        <form class="panel" th:action="@{/register}" method="post">
-            <div class="field">
-                <label for="name">Họ và tên <span class="req" aria-hidden="true">*</span></label>
-                <input type="text" id="name" name="name" required maxlength="100" autocomplete="name">
+        <form th:action="@{/register}" th:object="${registerForm}" method="post" novalidate
+              data-submit-once data-loading-text="Creating account...">
+
+            <div class="notice notice--error" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="e : ${#fields.globalErrors()}" th:text="${e}" style="margin:0">Error</p>
             </div>
+
             <div class="field">
-                <label for="email">Email <span class="req" aria-hidden="true">*</span></label>
-                <input type="email" id="email" name="email" required maxlength="150" autocomplete="email"
-                       placeholder="ban@email.com">
+                <label for="name">Full name</label>
+                <input type="text" id="name" th:field="*{name}" autocomplete="name"
+                       placeholder="Nguyen Van A" required
+                       th:aria-invalid="${#fields.hasErrors('name')}">
+                <p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">Error</p>
             </div>
+
             <div class="field">
-                <label for="phone">Số điện thoại</label>
-                <input type="tel" id="phone" name="phone" maxlength="20" autocomplete="tel" inputmode="tel">
+                <label for="email">Email</label>
+                <input type="email" id="email" th:field="*{email}" autocomplete="email"
+                       placeholder="you@example.com" required
+                       th:aria-invalid="${#fields.hasErrors('email')}">
+                <p class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Error</p>
             </div>
-            <div class="field">
-                <label for="address">Địa chỉ giao hàng</label>
-                <textarea id="address" name="address" rows="2" maxlength="255" autocomplete="street-address"></textarea>
-                <p class="hint">Không bắt buộc, dùng để điền sẵn khi thanh toán.</p>
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" th:field="*{password}" autocomplete="new-password"
+                           minlength="6" placeholder="At least 6 characters" required
+                           th:aria-invalid="${#fields.hasErrors('password')}">
+                    <p class="error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label for="confirmPassword">Confirm password</label>
+                    <input type="password" id="confirmPassword" th:field="*{confirmPassword}" autocomplete="new-password"
+                           minlength="6" placeholder="Re-enter password" required
+                           th:aria-invalid="${#fields.hasErrors('confirmPassword')}">
+                    <p class="error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}">Error</p>
+                </div>
             </div>
-            <div class="field">
-                <label for="password">Mật khẩu <span class="req" aria-hidden="true">*</span></label>
-                <input type="password" id="password" name="password" required minlength="6" autocomplete="new-password">
-                <p class="hint">Ít nhất 6 ký tự.</p>
+
+            <div class="field-grid">
+                <div class="field">
+                    <label for="phone">Phone number <span class="muted">(optional)</span></label>
+                    <input type="tel" id="phone" th:field="*{phone}" autocomplete="tel" inputmode="tel"
+                           placeholder="0901234567"
+                           th:aria-invalid="${#fields.hasErrors('phone')}">
+                    <p class="error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label for="address">Default address <span class="muted">(optional)</span></label>
+                    <input type="text" id="address" th:field="*{address}" autocomplete="street-address"
+                           placeholder="District, City"
+                           th:aria-invalid="${#fields.hasErrors('address')}">
+                    <p class="error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}">Error</p>
+                </div>
             </div>
-            <button type="submit" class="btn btn--block">Đăng ký</button>
+
+            <button type="submit" class="btn btn--block">Create account</button>
         </form>
 
-        <p class="auth__alt">Đã có tài khoản? <a th:href="@{/login}">Đăng nhập</a></p>
+        <div class="auth-card__foot">
+            <span>Already have an account? <a th:href="@{/login}">Log in</a></span>
+            <a th:href="@{/products}">Browse shop →</a>
+        </div>
     </div>
 </main>
+
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

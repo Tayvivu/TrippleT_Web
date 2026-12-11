@@ -1,63 +1,105 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/layout :: head('Đơn hàng')}"></head>
-<body class="admin">
-<div class="admin-shell" data-admin-shell>
-    <aside th:replace="~{admin/layout :: sidebar('orders')}"></aside>
-    <div th:replace="~{admin/layout :: overlay}"></div>
-    <div class="admin-main">
-        <header th:replace="~{admin/layout :: topbar}"></header>
-        <main class="admin-content">
-            <div class="admin-head">
-                <div>
-                    <h1>Đơn hàng</h1>
-                    <p class="admin-head__sub"><span th:text="${#lists.size(orders)}">0</span> đơn, mới nhất ở trên cùng</p>
-                </div>
-            </div>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin-layout :: head('Orders')}"></head>
+<body class="admin-body">
+<header th:replace="~{fragments/admin-layout :: topbar}"></header>
 
-            <div th:replace="~{fragments/ui :: flash}"></div>
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('orders')}"></aside>
 
-            <div class="toolbar" th:unless="${#lists.isEmpty(orders)}">
-                <label class="visually-hidden" for="order-filter">Lọc đơn hàng</label>
-                <input type="search" id="order-filter" placeholder="Lọc theo mã đơn, tên khách, email, trạng thái..."
-                       data-table-filter="#order-table" autocomplete="off">
+    <main class="admin-main">
+        <div class="admin-head">
+            <div>
+                <small class="eyebrow">Sales</small>
+                <h1>Orders</h1>
             </div>
+            <p class="muted" style="margin:0" th:if="${orders != null}">
+                <span th:text="${#lists.size(orders)}">0</span> orders
+            </p>
+        </div>
 
-            <div class="table-panel">
-                <p class="table-empty" th:if="${#lists.isEmpty(orders)}">Chưa có đơn hàng nào.</p>
-                <div class="table-wrap" th:unless="${#lists.isEmpty(orders)}">
-                    <table class="data-table" id="order-table">
-                        <caption class="visually-hidden">Danh sách đơn hàng</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Mã đơn</th>
-                                <th scope="col">Ngày đặt</th>
-                                <th scope="col">Khách hàng</th>
-                                <th scope="col">Loại</th>
-                                <th scope="col" class="num">Tổng tiền</th>
-                                <th scope="col">Trạng thái</th>
-                                <th scope="col"><span class="visually-hidden">Xem</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="o : ${orders}">
-                                <td data-label="Mã đơn"><a class="order-ref" th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.reference}">TT-0001</a></td>
-                                <td data-label="Ngày đặt" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
-                                <td data-label="Khách hàng">
-                                    <span th:text="${o.customerName}">Nguyễn Văn A</span>
-                                    <span class="sub" th:text="${o.email}">a@example.com</span>
-                                </td>
-                                <td data-label="Loại" th:text="${o.user != null} ? 'Thành viên' : 'Khách vãng lai'">Khách vãng lai</td>
-                                <td data-label="Tổng tiền" class="num price" th:text="${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
-                                <td data-label="Trạng thái"><span th:replace="~{fragments/ui :: statusBadge(${o.status})}">Chờ xử lý</span></td>
-                                <td class="cell-actions"><div class="actions"><a class="btn btn--ghost btn--sm" th:href="@{/admin/orders/{id}(id=${o.id})}">Chi tiết</a></div></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+        <p class="notice notice--ok" role="status" th:if="${successMessage != null}" th:text="${successMessage}">Updated</p>
+        <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Error</p>
+
+        <form class="admin-toolbar" th:action="@{/admin/orders}" method="get" aria-label="Filter orders">
+            <div class="field">
+                <label for="ord-q">Search</label>
+                <input type="search" id="ord-q" name="q" placeholder="Order ref, customer name, email..."
+                       th:value="${param.q != null ? param.q[0] : ''}">
             </div>
-        </main>
-    </div>
+            <div class="field">
+                <label for="ord-status">Status</label>
+                <select id="ord-status" name="status">
+                    <option value="">All statuses</option>
+                    <option th:each="st : ${T(com.triplet.shop.entity.OrderStatus).values()}"
+                            th:value="${st.name()}" th:text="${st.name()}"
+                            th:selected="${param.status != null and param.status[0] == st.name()}">PENDING</option>
+                </select>
+            </div>
+            <div class="admin-toolbar__actions">
+                <button type="submit" class="btn btn--sm">Filter</button>
+                <a class="btn btn--ghost btn--sm" th:href="@{/admin/orders}">Reset</a>
+            </div>
+        </form>
+
+        <div class="empty-state" th:if="${orders == null or #lists.isEmpty(orders)}">
+            <h2>No orders found</h2>
+            <p>Orders placed through checkout will appear here.</p>
+        </div>
+
+        <div class="panel" style="padding:0" th:unless="${orders == null or #lists.isEmpty(orders)}">
+            <div class="table-wrap">
+                <table class="data-table stack-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Order</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Placed on</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Total</th>
+                        <th scope="col" class="actions-cell">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${orders}">
+                        <td data-label="Order">
+                            <a th:href="@{/admin/orders/{id}(id=${o.id})}"
+                               style="font-weight:700;text-decoration:none"
+                               th:text="${o.reference}">TT-0001</a>
+                        </td>
+                        <td data-label="Customer">
+                            <span style="font-weight:600" th:text="${o.customerName}">Customer</span>
+                            <small class="muted" style="display:block" th:text="${o.email}">email@example.com</small>
+                        </td>
+                        <td data-label="Type">
+                            <span class="tag tag--member" th:if="${o.user != null}">Member</span>
+                            <span class="tag" th:if="${o.user == null}">Guest</span>
+                        </td>
+                        <td data-label="Placed on"
+                            th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
+                        <td data-label="Status">
+                            <span class="status-badge"
+                                  th:classappend="'status-badge--' + ${#strings.toLowerCase(o.status.name())}"
+                                  th:text="${o.status.name()}">PENDING</span>
+                        </td>
+                        <td class="num" data-label="Total"
+                            th:text="${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td class="actions-cell no-label">
+                            <div class="table-actions">
+                                <a class="btn btn--ghost btn--sm"
+                                   th:href="@{/admin/orders/{id}(id=${o.id})}">View</a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
 </div>
+
+<div th:replace="~{fragments/admin-layout :: backdrop}"></div>
 </body>
 </html>

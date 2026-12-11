@@ -1,84 +1,123 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{admin/layout :: head('Sản phẩm')}"></head>
-<body class="admin">
-<div class="admin-shell" data-admin-shell>
-    <aside th:replace="~{admin/layout :: sidebar('products')}"></aside>
-    <div th:replace="~{admin/layout :: overlay}"></div>
-    <div class="admin-main">
-        <header th:replace="~{admin/layout :: topbar}"></header>
-        <main class="admin-content">
-            <div class="admin-head">
-                <div>
-                    <h1>Sản phẩm</h1>
-                    <p class="admin-head__sub"><span th:text="${#lists.size(products)}">0</span> sản phẩm</p>
-                </div>
-                <a class="btn" th:href="@{/admin/products/new}">Thêm sản phẩm</a>
-            </div>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin-layout :: head('Products')}"></head>
+<body class="admin-body">
+<header th:replace="~{fragments/admin-layout :: topbar}"></header>
 
-            <div th:replace="~{fragments/ui :: flash}"></div>
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('products')}"></aside>
 
-            <div class="toolbar" th:unless="${#lists.isEmpty(products)}">
-                <label class="visually-hidden" for="product-filter">Lọc sản phẩm</label>
-                <input type="search" id="product-filter" placeholder="Lọc theo tên, danh mục, trạng thái..."
-                       data-table-filter="#product-table" autocomplete="off">
+    <main class="admin-main">
+        <div class="admin-head">
+            <div>
+                <small class="eyebrow">Catalog</small>
+                <h1>Products</h1>
             </div>
+            <a class="btn" th:href="@{/admin/products/new}">+ Add product</a>
+        </div>
 
-            <div class="table-panel">
-                <p class="table-empty" th:if="${#lists.isEmpty(products)}">Chưa có sản phẩm nào. Hãy thêm sản phẩm đầu tiên.</p>
-                <div class="table-wrap" th:unless="${#lists.isEmpty(products)}">
-                    <table class="data-table" id="product-table">
-                        <caption class="visually-hidden">Danh sách sản phẩm</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Sản phẩm</th>
-                                <th scope="col">Danh mục</th>
-                                <th scope="col" class="num">Giá khách</th>
-                                <th scope="col" class="num">Giá thành viên</th>
-                                <th scope="col" class="num">Tồn kho</th>
-                                <th scope="col">Trạng thái</th>
-                                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="p : ${products}">
-                                <td class="cell-main">
-                                    <div class="cell-product">
-                                        <div class="thumb"><img th:replace="~{fragments/layout :: productImage(${p.imagePath}, ${p.name})}"></div>
-                                        <div>
-                                            <strong th:text="${p.name}">Áo thun basic</strong>
-                                            <span class="sub" th:text="${p.slug}">ao-thun-basic</span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td data-label="Danh mục" th:text="${p.category != null ? p.category.name : '—'}">Áo thun</td>
-                                <td data-label="Giá khách" class="num" th:text="${#numbers.formatDecimal(p.guestPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
-                                <td data-label="Giá thành viên" class="num" th:text="${#numbers.formatDecimal(p.memberPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
-                                <td data-label="Tồn kho" class="num"
-                                    th:classappend="${p.stock == 0} ? 'stock-out' : (${p.stock <= 5} ? 'stock-low')"
-                                    th:text="${p.stock == 0} ? 'Hết hàng' : ${p.stock}">10</td>
-                                <td data-label="Trạng thái">
-                                    <span class="status" th:classappend="${p.status.name() == 'ACTIVE'} ? 'status--active' : 'status--hidden'"
-                                          th:text="${p.status.name() == 'ACTIVE'} ? 'Đang bán' : 'Đã ẩn'">Đang bán</span>
-                                </td>
-                                <td class="cell-actions"><div class="actions">
-                                    <a class="btn btn--ghost btn--sm" th:href="@{/admin/products/{id}/edit(id=${p.id})}">Sửa</a>
-                                    <form th:action="@{/admin/products/{id}/toggle(id=${p.id})}" method="post">
-                                        <button type="submit" class="btn btn--ghost btn--sm"
-                                                th:text="${p.status.name() == 'ACTIVE'} ? 'Ẩn' : 'Hiện'">Ẩn</button>
-                                    </form>
-                                    <form th:action="@{/admin/products/{id}/delete(id=${p.id})}" method="post"
-                                          th:attr="data-confirm=${'Xóa sản phẩm ' + p.name + '? Nếu sản phẩm đã có trong đơn hàng, hệ thống sẽ chuyển sang trạng thái ẩn thay vì xóa.'}">
-                                        <button type="submit" class="btn btn--danger-ghost btn--sm">Xóa</button>
-                                    </form>
-                                </div></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+        <p class="notice notice--ok" role="status" th:if="${successMessage != null}" th:text="${successMessage}">Saved</p>
+        <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Error</p>
+
+        <form class="admin-toolbar" th:action="@{/admin/products}" method="get" aria-label="Filter products">
+            <div class="field">
+                <label for="prod-q">Search</label>
+                <input type="search" id="prod-q" name="q" placeholder="Name or slug..."
+                       th:value="${param.q != null ? param.q[0] : ''}">
             </div>
-        </main>
-    </div>
+            <div class="field">
+                <label for="prod-cat">Category</label>
+                <select id="prod-cat" name="categoryId">
+                    <option value="">All categories</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                            th:selected="${param.categoryId != null and param.categoryId[0] == #strings.toString(c.id)}">
+                        Category
+                    </option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="prod-status">Status</label>
+                <select id="prod-status" name="status">
+                    <option value="">All statuses</option>
+                    <option th:each="st : ${T(com.triplet.shop.entity.ProductStatus).values()}"
+                            th:value="${st.name()}" th:text="${st.name()}"
+                            th:selected="${param.status != null and param.status[0] == st.name()}">ACTIVE</option>
+                </select>
+            </div>
+            <div class="admin-toolbar__actions">
+                <button type="submit" class="btn btn--sm">Filter</button>
+                <a class="btn btn--ghost btn--sm" th:href="@{/admin/products}">Reset</a>
+            </div>
+        </form>
+
+        <div class="empty-state" th:if="${products == null or #lists.isEmpty(products)}">
+            <h2>No products found</h2>
+            <p>Add a new product or clear the search filters.</p>
+            <a class="btn" th:href="@{/admin/products/new}">+ Add product</a>
+        </div>
+
+        <div class="panel" style="padding:0" th:unless="${products == null or #lists.isEmpty(products)}">
+            <div class="table-wrap">
+                <table class="data-table stack-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col">Category</th>
+                        <th scope="col" class="num">Guest price</th>
+                        <th scope="col" class="num">Member price</th>
+                        <th scope="col" class="num">Stock</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="actions-cell">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${products}">
+                        <td class="no-label">
+                            <div class="table-product">
+                                <span class="table-thumb">
+                                    <img th:replace="~{fragments/layout :: productImage(${p.imagePath}, ${p.name})}">
+                                </span>
+                                <div>
+                                    <strong th:text="${p.name}">Product name</strong>
+                                    <small th:text="${p.slug}">product-slug</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td data-label="Category" th:text="${p.category != null ? p.category.name : '—'}">Áo thun</td>
+                        <td class="num" data-label="Guest price"
+                            th:text="${#numbers.formatDecimal(p.guestPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td class="num" data-label="Member price"
+                            th:text="${#numbers.formatDecimal(p.memberPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                        <td class="num" data-label="Stock">
+                            <span th:text="${p.stock}"
+                                  th:style="${p.stock <= 0 ? 'color:var(--danger);font-weight:700' : (p.stock <= 5 ? 'color:var(--warn);font-weight:700' : '')}">
+                                0
+                            </span>
+                        </td>
+                        <td data-label="Status">
+                            <span class="status-badge"
+                                  th:classappend="'status-badge--' + ${#strings.toLowerCase(p.status.name())}"
+                                  th:text="${p.status.name()}">ACTIVE</span>
+                        </td>
+                        <td class="actions-cell no-label">
+                            <div class="table-actions">
+                                <a class="btn btn--ghost btn--sm"
+                                   th:href="@{/admin/products/{id}/edit(id=${p.id})}">Edit</a>
+                                <form th:action="@{/admin/products/{id}/delete(id=${p.id})}" method="post"
+                                      th:attr="data-confirm='Delete product ' + ${p.name} + '? Products already in orders cannot be deleted.'">
+                                    <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
 </div>
+
+<div th:replace="~{fragments/admin-layout :: backdrop}"></div>
 </body>
 </html>
