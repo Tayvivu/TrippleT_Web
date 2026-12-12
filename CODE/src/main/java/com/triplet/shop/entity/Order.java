@@ -10,7 +10,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "orders")
+@Table(name = "orders", indexes = {
+    @Index(name = "idx_orders_user_id", columnList = "user_id"),
+    @Index(name = "idx_orders_status", columnList = "status"),
+    @Index(name = "idx_orders_created_at", columnList = "created_at")
+})
 @Getter @Setter
 public class Order {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,7 +31,7 @@ public class Order {
     @Column(nullable = false) private String customerName;
     @Column(nullable = false) private String email;
     @Column(nullable = false) private String phone;
-    @Column(nullable = false) private String address;
+    @Column(nullable = false, length = 500) private String address;
 
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal subtotal;
     @Column(nullable = false, precision = 12, scale = 2) private BigDecimal discount = BigDecimal.ZERO;

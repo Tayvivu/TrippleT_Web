@@ -7,7 +7,10 @@ import lombok.Setter;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "products")
+@Table(name = "products", indexes = {
+    @Index(name = "idx_products_category_id", columnList = "category_id"),
+    @Index(name = "idx_products_status", columnList = "status")
+})
 @Getter @Setter
 public class Product {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -43,4 +46,14 @@ public class Product {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ProductStatus status = ProductStatus.ACTIVE;
+
+    @Transient
+    public String getCategoryName() {
+        return category != null ? category.getName() : null;
+    }
+
+    @Transient
+    public String getCategorySlug() {
+        return category != null ? category.getSlug() : null;
+    }
 }

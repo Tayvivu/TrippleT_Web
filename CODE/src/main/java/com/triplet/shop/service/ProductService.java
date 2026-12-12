@@ -16,17 +16,16 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class ProductService {
 
+    public static final long MAX_IMAGE_BYTES = 2L * 1024 * 1024;
     private static final Set<String> ALLOWED_IMAGE_EXTS = Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/gif", "image/webp"
+    );
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
@@ -49,6 +48,19 @@ public class ProductService {
         String cat = categorySlug == null ? "" : categorySlug.trim();
         Sort sortSpec = resolveSort(sort);
         return productRepository.searchActive(kw, cat, minPrice, maxPrice, sortSpec);
+    }
+
+    public List<Product> searchAdmin(String keyword, Long categoryId, ProductStatus status) {
+        String kw = keyword == null ? "" : keyword.trim();
+        return productRepository.searchAdmin(kw, categoryId, status);
+    }
+
+    public List<Product> findRelated(Product product) {
+        if (product == null || product.getCategory() == null || product.getId() == null) {
+            return List.of();
+        }
+        return productRepository.findTop4ByStatusAndCategoryIdAndIdNotOrderByIdDesc(
+                ProductStatus.ACTIVE, product.getCategory().getId(), product.getId());
     }
 
     public Optional<Product> getBySlug(String slug) {
@@ -83,6 +95,9 @@ public class ProductService {
         String slug = (form.getSlug() == null || form.getSlug().isBlank())
                 ? CategoryService.slugify(name)
                 : CategoryService.slugify(form.getSlug());
+        if (slug.isEmpty()) {
+            throw new IllegalArgumentException("Slug sản phẩm không hợp lệ.");
+        }
         Optional<Product> bySlug = productRepository.findBySlug(slug);
         if (bySlug.isPresent() && !bySlug.get().getId().equals(target.getId())) {
             throw new IllegalArgumentException("Slug sản phẩm đã tồn tại: " + slug);
@@ -101,18 +116,26 @@ public class ProductService {
                 || form.getMemberPrice() == null || form.getMemberPrice().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Giá bán và giá thành viên phải lớn hơn hoặc bằng 0.");
         }
+        if (form.getMemberPrice().compareTo(form.getGuestPrice()) > 0) {
+            throw new IllegalArgumentException("Member price cannot exceed guest price.");
+        }
+        if (form.getStock() < 0) {
+            throw new IllegalArgumentException("Stock cannot be negative.");
+        }
 
         target.setDescription(form.getDescription());
         target.setGuestPrice(form.getGuestPrice());
         target.setMemberPrice(form.getMemberPrice());
-        target.setStock(Math.max(0, form.getStock()));
+        target.setStock(form.getStock());
         target.setSizes((form.getSizes() == null || form.getSizes().isBlank()) ? "S,M,L,XL" : form.getSizes().trim());
         target.setStatus(form.getStatus() == null ? ProductStatus.ACTIVE : form.getStatus());
 
         if (imageFile != null && !imageFile.isEmpty()) {
             target.setImagePath(storeImage(imageFile));
         } else if (form.getImagePath() != null && !form.getImagePath().isBlank()) {
-            target.setImagePath(form.getImagePath().trim());
+            target.setImagePath(validateImagePath(form.getImagePath()));
+        } else if (form.getId() == null) {
+            target.setImagePath(null);
         }
 
         return productRepository.save(target);
@@ -142,19 +165,58 @@ public class ProductService {
         return true;
     }
 
-    private Sort resolveSort(String sort) {
+    public static List<String> parseSizes(Product product) {
+        String raw = (product == null || product.getSizes() == null || product.getSizes().isBlank())
+                ? "S,M,L,XL"
+                : product.getSizes();
+        return Arrays.stream(raw.split(","))
+                .map(s -> s.trim().toUpperCase(Locale.ROOT))
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
+
+    public static boolean isValidSize(Product product, String size) {
+        if (size == null || size.isBlank()) {
+            return false;
+        }
+        String normalized = size.trim().toUpperCase(Locale.ROOT);
+        return parseSizes(product).contains(normalized);
+    }
+
+    public static String validateImagePath(String rawPath) {
+        if (rawPath == null || rawPath.isBlank()) {
+            return null;
+        }
+        String path = rawPath.trim();
+        String lower = path.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("vbscript:")) {
+            throw new IllegalArgumentException("Unsafe image path is not allowed.");
+        }
+        boolean relativeOk = path.startsWith("/") && !path.startsWith("//") && !path.contains("..");
+        boolean httpOk = lower.startsWith("http://") || lower.startsWith("https://");
+        if (!relativeOk && !httpOk) {
+            throw new IllegalArgumentException("Image path must start with '/' or http(s)://.");
+        }
+        return path;
+    }
+
+    Sort resolveSort(String sort) {
         if ("price_asc".equalsIgnoreCase(sort)) {
             return Sort.by(Sort.Direction.ASC, "guestPrice");
         }
         if ("price_desc".equalsIgnoreCase(sort)) {
             return Sort.by(Sort.Direction.DESC, "guestPrice");
         }
+        if ("name".equalsIgnoreCase(sort)) {
+            return Sort.by(Sort.Direction.ASC, "name");
+        }
         return Sort.by(Sort.Direction.DESC, "id");
     }
 
-    private String storeImage(MultipartFile file) throws IOException {
-        Path root = Path.of(uploadDir).toAbsolutePath().normalize();
-        Files.createDirectories(root);
+    String storeImage(MultipartFile file) throws IOException {
+        if (file.getSize() > MAX_IMAGE_BYTES) {
+            throw new IllegalArgumentException("Image file must not exceed 2MB.");
+        }
 
         String original = file.getOriginalFilename();
         String ext = "";
@@ -164,14 +226,69 @@ public class ProductService {
                     .toLowerCase(Locale.ROOT);
         }
         if (!ALLOWED_IMAGE_EXTS.contains(ext)) {
-            throw new IllegalArgumentException("Chỉ chấp nhận ảnh định dạng .jpg, .jpeg, .png, .webp hoặc .gif.");
+            throw new IllegalArgumentException("Only .jpg, .jpeg, .png, .webp, and .gif images are allowed.");
         }
+
+        String contentType = file.getContentType();
+        if (contentType == null) {
+            throw new IllegalArgumentException("Missing image Content-Type.");
+        }
+        String normalizedCt = contentType.split(";")[0].trim().toLowerCase(Locale.ROOT);
+        if (!ALLOWED_CONTENT_TYPES.contains(normalizedCt)) {
+            throw new IllegalArgumentException("Unsupported image Content-Type: " + normalizedCt);
+        }
+
+        byte[] bytes = file.getBytes();
+        if (bytes.length > MAX_IMAGE_BYTES) {
+            throw new IllegalArgumentException("Image file must not exceed 2MB.");
+        }
+        String detectedType = detectImageType(bytes);
+        if (detectedType == null || !detectedType.equals(normalizedCt) || !extensionMatchesType(ext, detectedType)) {
+            throw new IllegalArgumentException("File content does not match a valid JPEG, PNG, GIF, or WEBP image.");
+        }
+
+        Path root = Path.of(uploadDir).toAbsolutePath().normalize();
+        Files.createDirectories(root);
+
         String filename = UUID.randomUUID() + ext;
         Path dest = root.resolve(filename).normalize();
         if (!dest.startsWith(root)) {
             throw new IOException("Invalid upload path");
         }
-        Files.copy(file.getInputStream(), dest, StandardCopyOption.REPLACE_EXISTING);
+        Files.write(dest, bytes);
         return "/uploads/" + filename;
+    }
+
+    static String detectImageType(byte[] b) {
+        if (b == null || b.length < 4) return null;
+        if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+        if (b.length >= 8
+                && (b[0] & 0xFF) == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+                && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A) {
+            return "image/png";
+        }
+        if (b.length >= 6
+                && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8'
+                && (b[4] == '7' || b[4] == '9') && b[5] == 'a') {
+            return "image/gif";
+        }
+        if (b.length >= 12
+                && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') {
+            return "image/webp";
+        }
+        return null;
+    }
+
+    private static boolean extensionMatchesType(String ext, String contentType) {
+        return switch (contentType) {
+            case "image/jpeg" -> ".jpg".equals(ext) || ".jpeg".equals(ext);
+            case "image/png" -> ".png".equals(ext);
+            case "image/gif" -> ".gif".equals(ext);
+            case "image/webp" -> ".webp".equals(ext);
+            default -> false;
+        };
     }
 }

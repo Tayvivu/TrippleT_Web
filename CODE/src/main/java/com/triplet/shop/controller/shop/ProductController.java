@@ -1,5 +1,6 @@
 package com.triplet.shop.controller.shop;
 
+import com.triplet.shop.dto.ProductCardDto;
 import com.triplet.shop.entity.Product;
 import com.triplet.shop.entity.ProductStatus;
 import com.triplet.shop.service.CategoryService;
@@ -17,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
 import java.util.List;
 
 @Controller
@@ -42,8 +42,13 @@ public class ProductController {
                        @RequestParam(required = false) BigDecimal minPrice,
                        @RequestParam(required = false) BigDecimal maxPrice,
                        @RequestParam(required = false, defaultValue = "newest") String sort,
+                       Authentication auth,
                        Model model) {
-        List<Product> products = productService.browseActive(q, category, minPrice, maxPrice, sort);
+        boolean member = isMember(auth);
+        List<ProductCardDto> products = productService.browseActive(q, category, minPrice, maxPrice, sort).stream()
+                .map(p -> toCard(p, member))
+                .toList();
+
         model.addAttribute("products", products);
         model.addAttribute("categories", categoryService.findAll());
         model.addAttribute("q", q);
@@ -58,18 +63,33 @@ public class ProductController {
     public String detail(@PathVariable String slug, Authentication auth, Model model) {
         Product product = productService.getBySlug(slug)
                 .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found."));
 
-        boolean member = auth != null && auth.isAuthenticated()
-                && !(auth instanceof AnonymousAuthenticationToken);
-        List<String> sizes = Arrays.stream((product.getSizes() == null ? "S,M,L,XL" : product.getSizes()).split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
+        boolean member = isMember(auth);
+        List<String> sizes = ProductService.parseSizes(product);
+        List<ProductCardDto> related = productService.findRelated(product).stream()
+                .map(p -> toCard(p, member))
                 .toList();
 
         model.addAttribute("product", product);
         model.addAttribute("displayPrice", pricingService.unitPrice(product, member));
         model.addAttribute("sizes", sizes);
+        model.addAttribute("related", related);
         return "shop/product-detail";
+    }
+
+    private ProductCardDto toCard(Product p, boolean member) {
+        return new ProductCardDto(
+                p.getId(),
+                p.getName(),
+                p.getSlug(),
+                p.getImagePath(),
+                pricingService.unitPrice(p, member)
+        );
+    }
+
+    private static boolean isMember(Authentication auth) {
+        return auth != null && auth.isAuthenticated()
+                && !(auth instanceof AnonymousAuthenticationToken);
     }
 }

@@ -1,17 +1,60 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
-<main class="container">
-    <h1>TripleT – Thời trang cho sinh viên</h1>
-    <div class="grid">
-        <article class="card" th:each="p : ${products}">
-            <h3 th:text="${p.name}">Name</h3>
-            <p th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</p>
-        </article>
-    </div>
-    <p th:if="${#lists.isEmpty(products)}">Chưa có sản phẩm.</p>
+<main class="home">
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap">
+            <h1 id="hero-title">DEFINE YOUR<br>OWN STYLE.</h1>
+            <p>Everyday essentials. Extraordinary identity.</p>
+            <div class="hero__actions">
+                <a class="btn btn--light" th:href="@{/products}">Shop now</a>
+                <a class="btn btn--outline" th:href="@{/products(sort='newest')}">Explore collection</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="band"><div class="wrap">
+        <div class="section-head"><div><small class="eyebrow">Curated edits</small><h2>Featured categories</h2></div><a th:href="@{/products}">View all</a></div>
+        <div class="tiles"><a class="tile tile--men" th:href="@{/products(category='men')}"><span>MEN →</span></a><a class="tile tile--women" th:href="@{/products(category='women')}"><span>WOMEN →</span></a><a class="tile tile--new" th:href="@{/products(sort='newest')}"><span>NEW ARRIVALS →</span></a><a class="tile tile--best" th:href="@{/products}"><span>BEST SELLERS →</span></a></div>
+    </div></section>
+
+    <section class="band band--cream"><div class="wrap">
+        <div class="section-head"><div><small class="eyebrow">Seasonal drop</small><h2>New arrivals</h2></div><a th:href="@{/products}">Shop all new</a></div>
+        <ul class="product-grid product-grid--3" th:unless="${#lists.isEmpty(products)}">
+            <li th:each="p, st : ${products}" th:if="${st.index < 6}">
+                <article th:replace="~{fragments/layout :: productCard(${p})}"></article>
+            </li>
+        </ul>
+        <div class="empty-state" th:if="${#lists.isEmpty(products)}"><h2>No products yet</h2><p>Check back soon.</p></div>
+    </div></section>
+
+    <section class="band" th:if="${bestSellers != null and !#lists.isEmpty(bestSellers)}"><div class="wrap">
+        <div class="section-head"><div><small class="eyebrow">Most wanted</small><h2>Best sellers</h2></div></div>
+        <ul class="product-grid"><li th:each="p : ${bestSellers}"><article th:replace="~{fragments/layout :: productCard(${p})}"></article></li></ul>
+    </div></section>
+
+    <section class="split">
+        <div class="split__img"></div>
+        <div class="split__text">
+            <h2>LESS, BUT BETTER.</h2>
+            <p>Simple silhouettes, durable fabrics and pieces made for daily rotation.</p>
+            <a class="btn" th:href="@{/products}">Discover more</a>
+        </div>
+    </section>
+
+    <section class="campaign">
+        <h2>THE NEW ERA OF<br>EVERYDAY WEAR.</h2>
+        <a class="btn btn--light" th:href="@{/products}">Explore now</a>
+    </section>
+
+    <section class="band"><div class="wrap">
+        <div class="section-head"><div><small class="eyebrow">Community feedback</small><h2>Worn worldwide</h2></div></div>
+        <div class="quotes"><blockquote>★★★★★<p>Thick fabric, keeps its shape after washing.</p><cite>Minh A.</cite></blockquote><blockquote>★★★★★<p>Clean cut, easy to wear with sneakers.</p><cite>Thu H.</cite></blockquote><blockquote>★★★★★<p>Fast delivery and a fair student price.</p><cite>Quang K.</cite></blockquote></div>
+    </div></section>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

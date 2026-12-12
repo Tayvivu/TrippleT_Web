@@ -34,12 +34,17 @@ public class AdminDashboardController {
 
     @GetMapping("/admin")
     public String dashboard(Model model) {
-        model.addAttribute("totalOrders", orderRepository.count());
+        long productCount = productRepository.count();
+        long categoryCount = categoryRepository.count();
+        long orderCount = orderRepository.count();
+
+        model.addAttribute("productCount", productCount);
+        model.addAttribute("categoryCount", categoryCount);
+        model.addAttribute("orderCount", orderCount);
+        model.addAttribute("totalRevenue", orderService.sumCompletedRevenue());
+        model.addAttribute("recentOrders", orderService.findRecent10());
         model.addAttribute("pendingOrders", orderRepository.countByStatus(OrderStatus.PENDING));
-        model.addAttribute("totalSales", orderService.sumActiveSales());
         model.addAttribute("totalCustomers", userRepository.countByRole(Role.CUSTOMER));
-        model.addAttribute("totalProducts", productRepository.count());
-        model.addAttribute("totalCategories", categoryRepository.count());
         return "admin/dashboard";
     }
 }

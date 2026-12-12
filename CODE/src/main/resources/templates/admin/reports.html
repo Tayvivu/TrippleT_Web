@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin-layout :: head('Reports')}"></head>
+<body class="admin-body">
+<header th:replace="~{fragments/admin-layout :: topbar}"></header>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('reports')}"></aside>
+
+    <main class="admin-main">
+        <div class="admin-head">
+            <div>
+                <small class="eyebrow">Analytics</small>
+                <h1>Sales report</h1>
+            </div>
+        </div>
+
+        <form class="admin-toolbar" th:action="@{/admin/reports}" method="get" aria-label="Date range">
+            <div class="field">
+                <label for="from">From</label>
+                <input type="date" id="from" name="from" th:value="${from}">
+            </div>
+            <div class="field">
+                <label for="to">To</label>
+                <input type="date" id="to" name="to" th:value="${to}">
+            </div>
+            <div class="admin-toolbar__actions">
+                <button type="submit" class="btn btn--sm">Apply</button>
+                <a class="btn btn--ghost btn--sm" th:href="@{/admin/reports}">Last 30 days</a>
+            </div>
+        </form>
+
+        <section class="stat-grid" aria-label="Report metrics">
+            <article class="stat-card">
+                <span class="stat-card__label">Completed revenue</span>
+                <strong class="stat-card__value"
+                        th:text="${#numbers.formatDecimal(report.completedRevenue, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+            </article>
+            <article class="stat-card">
+                <span class="stat-card__label">Total orders</span>
+                <strong class="stat-card__value" th:text="${report.totalOrders}">0</strong>
+            </article>
+            <article class="stat-card">
+                <span class="stat-card__label">Completed orders</span>
+                <strong class="stat-card__value" th:text="${report.completedOrders}">0</strong>
+            </article>
+            <article class="stat-card">
+                <span class="stat-card__label">Average order value</span>
+                <strong class="stat-card__value"
+                        th:text="${#numbers.formatDecimal(report.averageOrderValue, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+            </article>
+        </section>
+
+        <div class="admin-split">
+            <section class="panel" aria-labelledby="status-counts-title">
+                <h2 id="status-counts-title">Orders by status</h2>
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Count</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="entry : ${report.countsByStatus}">
+                        <td>
+                            <span class="status-badge"
+                                  th:classappend="'status-badge--' + ${#strings.toLowerCase(entry.key.name())}"
+                                  th:text="${entry.key.name()}">PENDING</span>
+                        </td>
+                        <td class="num" th:text="${entry.value}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="panel" aria-labelledby="top-products-title">
+                <h2 id="top-products-title">Top selling products</h2>
+                <div class="empty-state" th:if="${#lists.isEmpty(report.topSellingProducts)}" style="border:0">
+                    <p>No product sales in this period.</p>
+                </div>
+                <table class="data-table" th:unless="${#lists.isEmpty(report.topSellingProducts)}">
+                    <thead>
+                    <tr>
+                        <th scope="col">Product</th>
+                        <th scope="col" class="num">Qty sold</th>
+                        <th scope="col" class="num">Revenue</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${report.topSellingProducts}">
+                        <td th:text="${row.productName}">Product</td>
+                        <td class="num" th:text="${row.quantitySold}">0</td>
+                        <td class="num" th:text="${#numbers.formatDecimal(row.revenue, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/admin-layout :: backdrop}"></div>
+</body>
+</html>

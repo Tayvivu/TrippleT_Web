@@ -4,6 +4,7 @@ import com.triplet.shop.dto.CartItemView;
 import com.triplet.shop.entity.*;
 import com.triplet.shop.repository.OrderRepository;
 import com.triplet.shop.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,15 +27,19 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final PricingService pricingService;
+    private final CouponService couponService;
     private final BigDecimal deliveryFee;
 
+    @Autowired
     public OrderService(OrderRepository orderRepository,
                         ProductRepository productRepository,
                         PricingService pricingService,
+                        CouponService couponService,
                         @Value("${app.delivery-fee:30000}") BigDecimal deliveryFee) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.pricingService = pricingService;
+        this.couponService = couponService;
         this.deliveryFee = deliveryFee;
     }
 
@@ -70,6 +75,12 @@ public class OrderService {
     @Transactional
     public Order placeOrder(User user, String customerName, String email,
                             String phone, String address, CartService cart) {
+        return placeOrder(user, customerName, email, phone, address, null, cart);
+    }
+
+    @Transactional
+    public Order placeOrder(User user, String customerName, String email,
+                            String phone, String address, String couponCode, CartService cart) {
         if (cart == null || cart.isEmpty()) {
             throw new IllegalStateException("Giỏ hàng đang trống.");
         }
@@ -100,11 +111,18 @@ public class OrderService {
             if (p.getStock() < req.getValue()) {
                 throw new IllegalStateException("Sản phẩm '" + p.getName() + "' chỉ còn " + p.getStock() + " sản phẩm.");
             }
-            p.setStock(p.getStock() - req.getValue());
-            productRepository.save(p);
             lockedProducts.put(p.getId(), p);
         }
 
+        // Validate every selected size before mutating stock
+        for (CartService.CartKey key : cartItems.keySet()) {
+            Product p = lockedProducts.get(key.productId());
+            if (!ProductService.isValidSize(p, key.size())) {
+                throw new IllegalArgumentException("Invalid size '" + key.size() + "' for product '" + p.getName() + "'.");
+            }
+        }
+
+        BigDecimal subtotal = BigDecimal.ZERO;
         Order order = new Order();
         order.setReference(generateUniqueReference());
         order.setUser(user);
@@ -115,7 +133,6 @@ public class OrderService {
         order.setPaymentMethod("SIMULATED");
         order.setStatus(OrderStatus.PENDING);
 
-        BigDecimal subtotal = BigDecimal.ZERO;
         for (Map.Entry<CartService.CartKey, Integer> entry : cartItems.entrySet()) {
             Product p = lockedProducts.get(entry.getKey().productId());
             int qty = entry.getValue();
@@ -134,14 +151,77 @@ public class OrderService {
             subtotal = subtotal.add(lineTotal);
         }
 
+        // Validate and apply coupon BEFORE mutating stock so invalid coupon doesn't touch stock
+        CouponService.AppliedCoupon applied = (couponService != null)
+                ? couponService.apply(couponCode, subtotal)
+                : new CouponService.AppliedCoupon(null, BigDecimal.ZERO);
+
+        for (Map.Entry<Long, Integer> req : qtyByProduct.entrySet()) {
+            Product p = lockedProducts.get(req.getKey());
+            p.setStock(p.getStock() - req.getValue());
+            productRepository.save(p);
+        }
+
+        BigDecimal discount = applied.discount();
+        BigDecimal total = subtotal.subtract(discount).add(deliveryFee);
+        if (total.signum() < 0) {
+            total = BigDecimal.ZERO;
+        }
+
+        order.setCouponCode(applied.code());
         order.setSubtotal(subtotal);
-        order.setDiscount(BigDecimal.ZERO);
+        order.setDiscount(discount);
         order.setDeliveryFee(deliveryFee);
-        order.setTotal(subtotal.add(deliveryFee));
+        order.setTotal(total);
 
         Order saved = orderRepository.save(order);
         cart.clear();
         return saved;
+    }
+
+    @Transactional
+    public Order updateStatus(Long id, OrderStatus targetStatus) {
+        if (targetStatus == null) {
+            throw new IllegalArgumentException("Order status is required.");
+        }
+        Order order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Order not found."));
+
+        OrderStatus current = order.getStatus();
+        if (!isAllowedTransition(current, targetStatus)) {
+            throw new IllegalStateException(
+                    "Invalid status transition from " + current + " to " + targetStatus + ".");
+        }
+
+        if (targetStatus == OrderStatus.CANCELLED) {
+            Map<Long, Integer> restoreByProduct = new TreeMap<>();
+            for (OrderItem item : order.getItems()) {
+                if (item.getProduct() != null && item.getProduct().getId() != null) {
+                    restoreByProduct.merge(item.getProduct().getId(), item.getQuantity(), Integer::sum);
+                }
+            }
+            for (Map.Entry<Long, Integer> entry : restoreByProduct.entrySet()) {
+                productRepository.findByIdForUpdate(entry.getKey()).ifPresent(p -> {
+                    p.setStock(p.getStock() + entry.getValue());
+                    productRepository.save(p);
+                });
+            }
+        }
+
+        order.setStatus(targetStatus);
+        return orderRepository.save(order);
+    }
+
+    public static boolean isAllowedTransition(OrderStatus current, OrderStatus target) {
+        if (current == null || target == null || current == target) {
+            return false;
+        }
+        return switch (current) {
+            case PENDING -> target == OrderStatus.CONFIRMED || target == OrderStatus.CANCELLED;
+            case CONFIRMED -> target == OrderStatus.SHIPPING || target == OrderStatus.CANCELLED;
+            case SHIPPING -> target == OrderStatus.COMPLETED;
+            case COMPLETED, CANCELLED -> false;
+        };
     }
 
     public Optional<Order> findByReference(String reference) {
@@ -156,13 +236,32 @@ public class OrderService {
         return orderRepository.findAllByOrderByCreatedAtDesc();
     }
 
+    public List<Order> findRecent10() {
+        return orderRepository.findTop10ByOrderByCreatedAtDesc();
+    }
+
+    public List<Order> searchAdmin(String keyword, OrderStatus status) {
+        String kw = keyword == null ? "" : keyword.trim();
+        return orderRepository.searchAdmin(kw, status);
+    }
+
     public Optional<Order> findById(Long id) {
         return orderRepository.findWithItemsById(id);
     }
 
-    public BigDecimal sumActiveSales() {
-        BigDecimal sum = orderRepository.sumCompletedOrActiveSales();
+    public BigDecimal sumCompletedRevenue() {
+        BigDecimal sum = orderRepository.sumCompletedRevenue();
         return sum == null ? BigDecimal.ZERO : sum;
+    }
+
+    public Map<Long, Long> countOrdersByUser() {
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : orderRepository.countOrdersByUser()) {
+            if (row[0] instanceof Long userId && row[1] instanceof Number cnt) {
+                counts.put(userId, cnt.longValue());
+            }
+        }
+        return counts;
     }
 
     private String generateUniqueReference() {

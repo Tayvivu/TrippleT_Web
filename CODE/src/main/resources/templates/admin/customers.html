@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin-layout :: head('Customers')}"></head>
+<body class="admin-body">
+<header th:replace="~{fragments/admin-layout :: topbar}"></header>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('customers')}"></aside>
+
+    <main class="admin-main">
+        <div class="admin-head">
+            <div>
+                <small class="eyebrow">Accounts</small>
+                <h1>Customers</h1>
+            </div>
+            <p class="muted" style="margin:0" th:if="${customers != null}">
+                <span th:text="${#lists.size(customers)}">0</span> customers
+            </p>
+        </div>
+
+        <p class="notice notice--ok" role="status" th:if="${successMessage != null}" th:text="${successMessage}">Updated</p>
+        <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Error</p>
+
+        <div class="empty-state" th:if="${customers == null or #lists.isEmpty(customers)}">
+            <h2>No customers yet</h2>
+            <p>Registered customer accounts will appear here.</p>
+        </div>
+
+        <div class="panel" style="padding:0" th:unless="${customers == null or #lists.isEmpty(customers)}">
+            <div class="table-wrap">
+                <table class="data-table stack-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col" class="num">Orders</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="actions-cell">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u : ${customers}">
+                        <td data-label="Name" style="font-weight:600" th:text="${u.name}">Customer</td>
+                        <td data-label="Email" th:text="${u.email}">customer@example.com</td>
+                        <td data-label="Phone" th:text="${u.phone ?: '—'}">—</td>
+                        <td class="num" data-label="Orders" th:text="${orderCounts != null ? (orderCounts[u.id] ?: 0) : 0}">0</td>
+                        <td data-label="Status">
+                            <span class="status-badge"
+                                  th:classappend="${u.active} ? 'status-badge--active' : 'status-badge--cancelled'"
+                                  th:text="${u.active} ? 'ACTIVE' : 'DISABLED'">ACTIVE</span>
+                        </td>
+                        <td class="actions-cell no-label">
+                            <div class="table-actions">
+                                <form th:action="@{/admin/customers/{id}/toggle(id=${u.id})}" method="post">
+                                    <button type="submit" class="btn btn--ghost btn--sm"
+                                            th:text="${u.active} ? 'Disable' : 'Enable'">Toggle</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/admin-layout :: backdrop}"></div>
+</body>
+</html>

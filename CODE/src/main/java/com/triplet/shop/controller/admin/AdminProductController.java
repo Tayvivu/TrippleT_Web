@@ -1,12 +1,15 @@
 package com.triplet.shop.controller.admin;
 
+import com.triplet.shop.dto.ProductForm;
 import com.triplet.shop.entity.Product;
 import com.triplet.shop.entity.ProductStatus;
 import com.triplet.shop.service.CategoryService;
 import com.triplet.shop.service.ProductService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,14 +30,18 @@ public class AdminProductController {
     }
 
     @GetMapping
-    public String list(Model model) {
-        model.addAttribute("products", productService.findAll());
+    public String list(@RequestParam(required = false) String q,
+                       @RequestParam(required = false) Long categoryId,
+                       @RequestParam(required = false) ProductStatus status,
+                       Model model) {
+        model.addAttribute("products", productService.searchAdmin(q, categoryId, status));
+        model.addAttribute("categories", categoryService.findAll());
         return "admin/products";
     }
 
     @GetMapping("/new")
     public String createForm(Model model) {
-        model.addAttribute("product", new Product());
+        model.addAttribute("productForm", new ProductForm());
         model.addAttribute("categories", categoryService.findAll());
         model.addAttribute("statuses", ProductStatus.values());
         return "admin/product-form";
@@ -43,36 +50,69 @@ public class AdminProductController {
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         Product product = productService.findWithCategoryById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm."));
-        model.addAttribute("product", product);
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found."));
+        model.addAttribute("productForm", ProductForm.fromEntity(product));
         model.addAttribute("categories", categoryService.findAll());
         model.addAttribute("statuses", ProductStatus.values());
         return "admin/product-form";
     }
 
     @PostMapping
-    public String save(@ModelAttribute Product product,
-                       @RequestParam(required = false) Long categoryId,
-                       @RequestParam(required = false) MultipartFile imageFile,
-                       RedirectAttributes ra) {
-        try {
-            Long resolvedCategoryId = (categoryId != null)
-                    ? categoryId
-                    : (product.getCategory() != null ? product.getCategory().getId() : null);
-            productService.save(product, resolvedCategoryId, imageFile);
-            ra.addFlashAttribute("success", "Đã lưu sản phẩm.");
-        } catch (IllegalArgumentException | IOException ex) {
-            ra.addFlashAttribute("error", ex.getMessage());
+    public String create(@Valid @ModelAttribute("productForm") ProductForm form,
+                         BindingResult bindingResult,
+                         @RequestParam(required = false) MultipartFile imageFile,
+                         Model model,
+                         RedirectAttributes ra) {
+        return saveInternal(form, bindingResult, imageFile, model, ra);
+    }
+
+    @PostMapping("/{id}")
+    public String update(@PathVariable Long id,
+                         @Valid @ModelAttribute("productForm") ProductForm form,
+                         BindingResult bindingResult,
+                         @RequestParam(required = false) MultipartFile imageFile,
+                         Model model,
+                         RedirectAttributes ra) {
+        form.setId(id);
+        return saveInternal(form, bindingResult, imageFile, model, ra);
+    }
+
+    private String saveInternal(ProductForm form,
+                                BindingResult bindingResult,
+                                MultipartFile imageFile,
+                                Model model,
+                                RedirectAttributes ra) {
+        if (form.getGuestPrice() != null && form.getMemberPrice() != null
+                && form.getMemberPrice().compareTo(form.getGuestPrice()) > 0) {
+            bindingResult.rejectValue("memberPrice", "price.invalid",
+                    "Member price must be less than or equal to guest price.");
         }
-        return "redirect:/admin/products";
+        if (bindingResult.hasErrors()) {
+            model.addAttribute("categories", categoryService.findAll());
+            model.addAttribute("statuses", ProductStatus.values());
+            return "admin/product-form";
+        }
+        try {
+            productService.save(form.toProductEntity(), form.getCategoryId(), imageFile);
+            ra.addFlashAttribute("successMessage", "Product saved.");
+            ra.addFlashAttribute("success", "Product saved.");
+            return "redirect:/admin/products";
+        } catch (IllegalArgumentException | IOException ex) {
+            model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("categories", categoryService.findAll());
+            model.addAttribute("statuses", ProductStatus.values());
+            return "admin/product-form";
+        }
     }
 
     @PostMapping("/{id}/toggle")
     public String toggle(@PathVariable Long id, RedirectAttributes ra) {
         try {
             Product updated = productService.toggleStatus(id);
-            ra.addFlashAttribute("success", "Đã chuyển trạng thái sản phẩm sang " + updated.getStatus() + ".");
+            ra.addFlashAttribute("successMessage", "Product status changed to " + updated.getStatus() + ".");
+            ra.addFlashAttribute("success", "Product status changed to " + updated.getStatus() + ".");
         } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
             ra.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/admin/products";
@@ -83,11 +123,14 @@ public class AdminProductController {
         try {
             boolean deleted = productService.deleteOrHide(id);
             if (deleted) {
-                ra.addFlashAttribute("success", "Đã xóa sản phẩm.");
+                ra.addFlashAttribute("successMessage", "Product deleted.");
+                ra.addFlashAttribute("success", "Product deleted.");
             } else {
-                ra.addFlashAttribute("error", "Sản phẩm đã có trong đơn hàng nên đã chuyển sang trạng thái ẨN (HIDDEN).");
+                ra.addFlashAttribute("errorMessage", "Product exists in orders and was hidden (HIDDEN) instead.");
+                ra.addFlashAttribute("error", "Product exists in orders and was hidden (HIDDEN) instead.");
             }
         } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
             ra.addFlashAttribute("error", ex.getMessage());
         }
         return "redirect:/admin/products";

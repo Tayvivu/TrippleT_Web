@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS orders (
     customer_name  VARCHAR(255)   NOT NULL,
     email          VARCHAR(255)   NOT NULL,
     phone          VARCHAR(255)   NOT NULL,
-    address        VARCHAR(255)   NOT NULL,
+    address        VARCHAR(500)   NOT NULL,
     subtotal       NUMERIC(12, 2) NOT NULL,
     discount       NUMERIC(12, 2) NOT NULL DEFAULT 0,
     delivery_fee   NUMERIC(12, 2) NOT NULL,
@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE INDEX IF NOT EXISTS idx_products_category_id ON products (category_id);
 CREATE INDEX IF NOT EXISTS idx_products_status      ON products (status);
 CREATE INDEX IF NOT EXISTS idx_orders_user_id       ON orders (user_id);
+CREATE INDEX IF NOT EXISTS idx_orders_status        ON orders (status);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at    ON orders (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON order_items (order_id);
 CREATE INDEX IF NOT EXISTS idx_order_items_prod_id  ON order_items (product_id);

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/admin-layout :: head('Coupons')}"></head>
+<body class="admin-body">
+<header th:replace="~{fragments/admin-layout :: topbar}"></header>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('coupons')}"></aside>
+
+    <main class="admin-main">
+        <div class="admin-head">
+            <div>
+                <small class="eyebrow">Promotions</small>
+                <h1>Coupons</h1>
+            </div>
+            <p class="muted" style="margin:0" th:if="${coupons != null}">
+                <span th:text="${#lists.size(coupons)}">0</span> coupons
+            </p>
+        </div>
+
+        <p class="notice notice--ok" role="status" th:if="${successMessage != null}" th:text="${successMessage}">Saved</p>
+        <p class="notice notice--error" role="alert" th:if="${errorMessage != null}" th:text="${errorMessage}">Error</p>
+
+        <div class="admin-split">
+            <section class="form-card" aria-labelledby="coupon-form-title">
+                <h2 id="coupon-form-title"
+                    th:text="${couponForm != null and couponForm.id != null} ? 'Edit coupon' : 'New coupon'">New coupon</h2>
+
+                <form th:action="@{/admin/coupons}" th:object="${couponForm}" method="post" novalidate>
+                    <input type="hidden" th:field="*{id}">
+
+                    <div class="field">
+                        <label for="coupon-code">Code</label>
+                        <input type="text" id="coupon-code" th:field="*{code}" placeholder="e.g. WELCOME10"
+                               style="text-transform:uppercase" required>
+                        <p class="error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="coupon-type">Discount type</label>
+                        <select id="coupon-type" th:field="*{type}" required>
+                            <option th:each="t : ${couponTypes}" th:value="${t.name()}" th:text="${t.name()}">PERCENT</option>
+                        </select>
+                        <p class="error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="coupon-value">Value (% or đ)</label>
+                        <input type="number" id="coupon-value" th:field="*{value}" min="0" step="0.01" required>
+                        <p class="hint">PERCENT must be between 0 and 100. FIXED is in VND.</p>
+                        <p class="error" th:if="${#fields.hasErrors('value')}" th:errors="*{value}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label>
+                            <input type="checkbox" th:field="*{active}"> Active
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn"
+                                th:text="${couponForm != null and couponForm.id != null} ? 'Update coupon' : 'Create coupon'">Create coupon</button>
+                        <a class="btn btn--ghost" th:if="${couponForm != null and couponForm.id != null}"
+                           th:href="@{/admin/coupons}">Cancel</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel" style="padding:0" aria-labelledby="coupon-list-title">
+                <h2 id="coupon-list-title" class="visually-hidden">Coupon list</h2>
+
+                <div class="empty-state" th:if="${coupons == null or #lists.isEmpty(coupons)}" style="border:0">
+                    <h2>No coupons yet</h2>
+                    <p>Create your first promotional coupon on the left.</p>
+                </div>
+
+                <div class="table-wrap" th:unless="${coupons == null or #lists.isEmpty(coupons)}">
+                    <table class="data-table stack-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Code</th>
+                            <th scope="col">Type</th>
+                            <th scope="col" class="num">Value</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="actions-cell">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${coupons}">
+                            <td data-label="Code"><code th:text="${c.code}">WELCOME10</code></td>
+                            <td data-label="Type" th:text="${c.type.name()}">PERCENT</td>
+                            <td class="num" data-label="Value"
+                                th:text="${c.type.name() == 'PERCENT' ? (#numbers.formatDecimal(c.value, 1, 'NONE', 0, 'POINT') + '%') : (#numbers.formatDecimal(c.value, 1, 'POINT', 0, 'COMMA') + ' đ')}">10%</td>
+                            <td data-label="Status">
+                                <span class="status-badge"
+                                      th:classappend="${c.active} ? 'status-badge--active' : 'status-badge--hidden'"
+                                      th:text="${c.active} ? 'ACTIVE' : 'INACTIVE'">ACTIVE</span>
+                            </td>
+                            <td class="actions-cell no-label">
+                                <div class="table-actions">
+                                    <a class="btn btn--ghost btn--sm" th:href="@{/admin/coupons(editId=${c.id})}">Edit</a>
+                                    <form th:action="@{/admin/coupons/{id}/toggle(id=${c.id})}" method="post">
+                                        <button type="submit" class="btn btn--ghost btn--sm"
+                                                th:text="${c.active} ? 'Disable' : 'Enable'">Toggle</button>
+                                    </form>
+                                    <form th:action="@{/admin/coupons/{id}/delete(id=${c.id})}" method="post">
+                                        <button type="submit" class="btn btn--danger btn--sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/admin-layout :: backdrop}"></div>
+</body>
+</html>

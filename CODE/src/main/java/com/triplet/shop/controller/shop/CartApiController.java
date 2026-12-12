@@ -1,5 +1,7 @@
 package com.triplet.shop.controller.shop;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.triplet.shop.dto.CartItemView;
 import com.triplet.shop.entity.Product;
@@ -42,65 +44,82 @@ public class CartApiController {
 
     @PostMapping("/add")
     public ResponseEntity<Map<String, Object>> add(HttpServletRequest req, Authentication auth) {
-        CartPayload p = parsePayload(req);
-        int qty = p.qty() == null ? 1 : p.qty();
-        if (p.productId() == null || qty <= 0) {
-            return ResponseEntity.badRequest().body(errorResponse("Dữ liệu sản phẩm hoặc số lượng không hợp lệ.", auth));
-        }
-        Product product = productService.findById(p.productId())
-                .filter(pr -> pr.getStatus() == ProductStatus.ACTIVE)
-                .orElse(null);
-        if (product == null) {
-            return ResponseEntity.badRequest().body(errorResponse("Sản phẩm không tồn tại hoặc đã ngừng bán.", auth));
-        }
-        int requestedTotal = cartService.getTotalQuantityForProduct(p.productId()) + qty;
-        if (requestedTotal > product.getStock()) {
-            return ResponseEntity.badRequest().body(
-                    errorResponse("Sản phẩm chỉ còn " + product.getStock() + " trong kho.", auth));
-        }
-        String size = CartService.normalizeSize(p.size());
-        cartService.add(p.productId(), size, qty);
-        return ResponseEntity.ok(okResponse("Đã thêm vào giỏ hàng.", p.productId(), size, auth));
+        return handleAdd(parsePayload(req), auth);
     }
 
     @PostMapping("/update")
     public ResponseEntity<Map<String, Object>> update(HttpServletRequest req, Authentication auth) {
-        CartPayload p = parsePayload(req);
-        if (p.productId() == null || p.qty() == null) {
-            return ResponseEntity.badRequest().body(errorResponse("Thiếu thông tin cập nhật giỏ hàng.", auth));
+        return handleUpdate(parsePayload(req), auth);
+    }
+
+    @PostMapping("/remove")
+    public ResponseEntity<Map<String, Object>> remove(HttpServletRequest req, Authentication auth) {
+        return handleRemove(parsePayload(req), auth);
+    }
+
+    public ResponseEntity<Map<String, Object>> handleAdd(CartPayload p, Authentication auth) {
+        if (p == null || p.productId() == null) {
+            return ResponseEntity.badRequest().body(errorResponse("Invalid product or quantity.", auth));
         }
-        String size = CartService.normalizeSize(p.size());
-        int qty = p.qty();
+        int qty = p.qty() == null ? 1 : p.qty();
         if (qty <= 0) {
-            cartService.remove(p.productId(), size);
-            return ResponseEntity.ok(okResponse("Đã xóa sản phẩm khỏi giỏ hàng.", p.productId(), size, auth));
+            return ResponseEntity.badRequest().body(errorResponse("Quantity must be greater than 0.", auth));
         }
         Product product = productService.findById(p.productId())
                 .filter(pr -> pr.getStatus() == ProductStatus.ACTIVE)
                 .orElse(null);
         if (product == null) {
+            return ResponseEntity.badRequest().body(errorResponse("Product not found or unavailable.", auth));
+        }
+        String size = CartService.normalizeSize(p.size());
+        if (!ProductService.isValidSize(product, size)) {
+            return ResponseEntity.badRequest().body(errorResponse("Invalid size for this product.", auth));
+        }
+        int requestedTotal = cartService.getTotalQuantityForProduct(p.productId()) + qty;
+        if (requestedTotal > product.getStock()) {
+            return ResponseEntity.badRequest().body(
+                    errorResponse("Only " + product.getStock() + " left in stock.", auth));
+        }
+        cartService.add(p.productId(), size, qty);
+        return ResponseEntity.ok(okResponse("Added to cart.", p.productId(), size, auth));
+    }
+
+    public ResponseEntity<Map<String, Object>> handleUpdate(CartPayload p, Authentication auth) {
+        if (p == null || p.productId() == null || p.qty() == null) {
+            return ResponseEntity.badRequest().body(errorResponse("Missing cart update data.", auth));
+        }
+        int qty = p.qty();
+        if (qty <= 0) {
+            return ResponseEntity.badRequest().body(errorResponse("Quantity must be greater than 0.", auth));
+        }
+        Product product = productService.findById(p.productId())
+                .filter(pr -> pr.getStatus() == ProductStatus.ACTIVE)
+                .orElse(null);
+        String size = CartService.normalizeSize(p.size());
+        if (product == null) {
             cartService.remove(p.productId(), size);
-            return ResponseEntity.badRequest().body(errorResponse("Sản phẩm không còn khả dụng.", auth));
+            return ResponseEntity.badRequest().body(errorResponse("Product is no longer available.", auth));
+        }
+        if (!ProductService.isValidSize(product, size)) {
+            return ResponseEntity.badRequest().body(errorResponse("Invalid size for this product.", auth));
         }
         int otherSizesQty = cartService.getTotalQuantityForProduct(p.productId())
                 - cartService.getQuantity(p.productId(), size);
         if (otherSizesQty + qty > product.getStock()) {
             return ResponseEntity.badRequest().body(
-                    errorResponse("Số lượng vượt quá tồn kho (" + product.getStock() + ").", auth));
+                    errorResponse("Quantity exceeds available stock (" + product.getStock() + ").", auth));
         }
         cartService.update(p.productId(), size, qty);
-        return ResponseEntity.ok(okResponse("Đã cập nhật giỏ hàng.", p.productId(), size, auth));
+        return ResponseEntity.ok(okResponse("Cart updated.", p.productId(), size, auth));
     }
 
-    @PostMapping("/remove")
-    public ResponseEntity<Map<String, Object>> remove(HttpServletRequest req, Authentication auth) {
-        CartPayload p = parsePayload(req);
-        if (p.productId() == null) {
-            return ResponseEntity.badRequest().body(errorResponse("Thiếu mã sản phẩm.", auth));
+    public ResponseEntity<Map<String, Object>> handleRemove(CartPayload p, Authentication auth) {
+        if (p == null || p.productId() == null) {
+            return ResponseEntity.badRequest().body(errorResponse("Missing product ID.", auth));
         }
         String size = CartService.normalizeSize(p.size());
         cartService.remove(p.productId(), size);
-        return ResponseEntity.ok(okResponse("Đã xóa sản phẩm khỏi giỏ hàng.", p.productId(), size, auth));
+        return ResponseEntity.ok(okResponse("Item removed from cart.", p.productId(), size, auth));
     }
 
     private Map<String, Object> okResponse(String message, Long productId, String size, Authentication auth) {
@@ -123,6 +142,7 @@ public class CartApiController {
         res.put("deliveryFee", deliveryFee);
         res.put("total", subtotal.add(deliveryFee));
         res.put("lineTotal", lineTotal);
+        res.put("items", items);
         res.put("error", null);
         return res;
     }
@@ -142,6 +162,7 @@ public class CartApiController {
         res.put("subtotal", subtotal);
         res.put("deliveryFee", deliveryFee);
         res.put("total", subtotal.add(deliveryFee));
+        res.put("items", items);
         return res;
     }
 
@@ -151,12 +172,15 @@ public class CartApiController {
             try {
                 return objectMapper.readValue(req.getInputStream(), CartPayload.class);
             } catch (IOException ignored) {
-                return new CartPayload(null, "M", null);
+                return new CartPayload(null, null, null);
             }
         }
         Long productId = parseLong(req.getParameter("productId"));
         String size = req.getParameter("size");
         Integer qty = parseInt(req.getParameter("qty"));
+        if (qty == null) {
+            qty = parseInt(req.getParameter("quantity"));
+        }
         return new CartPayload(productId, size, qty);
     }
 
@@ -175,5 +199,10 @@ public class CartApiController {
                 && !(auth instanceof AnonymousAuthenticationToken);
     }
 
-    private record CartPayload(Long productId, String size, Integer qty) {}
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record CartPayload(
+            Long productId,
+            String size,
+            @JsonAlias("quantity") Integer qty
+    ) {}
 }

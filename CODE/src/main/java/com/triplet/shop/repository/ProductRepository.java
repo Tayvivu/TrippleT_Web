@@ -32,6 +32,23 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "category")
     @Query("""
             select p from Product p left join p.category c
+            where (:keyword = '' or lower(p.name) like lower(concat('%', :keyword, '%'))
+                   or lower(p.slug) like lower(concat('%', :keyword, '%')))
+              and (:categoryId is null or c.id = :categoryId)
+              and (:status is null or p.status = :status)
+            order by p.id desc
+            """)
+    List<Product> searchAdmin(@Param("keyword") String keyword,
+                              @Param("categoryId") Long categoryId,
+                              @Param("status") ProductStatus status);
+
+    @EntityGraph(attributePaths = "category")
+    List<Product> findTop4ByStatusAndCategoryIdAndIdNotOrderByIdDesc(
+            ProductStatus status, Long categoryId, Long id);
+
+    @EntityGraph(attributePaths = "category")
+    @Query("""
+            select p from Product p left join p.category c
             where p.status = com.triplet.shop.entity.ProductStatus.ACTIVE
               and (:keyword = '' or lower(p.name) like lower(concat('%', :keyword, '%'))
                    or lower(coalesce(p.description, '')) like lower(concat('%', :keyword, '%')))

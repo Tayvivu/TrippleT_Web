@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -53,7 +54,8 @@ public class UserService {
 
     @Transactional
     public User updateProfile(String email, String name, String phone, String address) {
-        User user = userRepository.findByEmail(email)
+        String normalized = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(normalized)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản."));
         String cleanName = name == null ? "" : name.trim();
         if (cleanName.isEmpty()) {
@@ -63,5 +65,24 @@ public class UserService {
         user.setPhone(phone == null ? null : phone.trim());
         user.setAddress(address == null ? null : address.trim());
         return userRepository.save(user);
+    }
+
+    public List<User> findAllCustomers() {
+        return userRepository.findByRoleOrderByIdDesc(Role.CUSTOMER);
+    }
+
+    @Transactional
+    public User toggleCustomerActive(Long userId, String actingAdminEmail) {
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Customer not found."));
+        String acting = actingAdminEmail == null ? "" : actingAdminEmail.trim().toLowerCase(Locale.ROOT);
+        if (target.getEmail() != null && target.getEmail().equalsIgnoreCase(acting)) {
+            throw new IllegalStateException("You cannot disable your own account.");
+        }
+        if (target.getRole() == Role.ADMIN) {
+            throw new IllegalStateException("Admin accounts cannot be disabled here.");
+        }
+        target.setActive(!target.isActive());
+        return userRepository.save(target);
     }
 }

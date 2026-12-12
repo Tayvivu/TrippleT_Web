@@ -1,15 +1,52 @@
-# Dev: only PostgreSQL. App runs from IntelliJ / mvn spring-boot:run.
-# Full app+db compose (with Dockerfile) comes later around CP2-CP3.
 services:
   db:
     image: postgres:16
     environment:
       POSTGRES_DB: triplet
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USER:-triplet}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-triplet} -d triplet"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/triplet
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-triplet}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-change_me}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+      SPRING_JPA_OPEN_IN_VIEW: "false"
+      SPRING_JPA_SHOW_SQL: "false"
+      SERVER_COMPRESSION_ENABLED: "true"
+      SERVER_COMPRESSION_MIN_RESPONSE_SIZE: "1024"
+      SERVER_COMPRESSION_MIME_TYPES: "text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json,image/svg+xml"
+      SERVER_SERVLET_SESSION_COOKIE_HTTP_ONLY: "true"
+      SERVER_SERVLET_SESSION_COOKIE_SAME_SITE: "lax"
+      SERVER_ERROR_INCLUDE_STACKTRACE: "never"
+      SERVER_ERROR_INCLUDE_MESSAGE: "never"
+      SERVER_ERROR_INCLUDE_BINDING_ERRORS: "never"
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: "2MB"
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: "4MB"
+      APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
+      APP_UPLOAD_DIR: /app/uploads
+      APP_DELIVERY_FEE: ${APP_DELIVERY_FEE:-20000}
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  uploads:

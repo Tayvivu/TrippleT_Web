@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Something went wrong')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+    <div class="empty-state">
+        <small class="eyebrow">500 Error</small>
+        <h1>Something went wrong</h1>
+        <p>An unexpected error occurred. Please try again shortly.</p>
+        <a class="btn" th:href="@{/}">Back to home</a>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
